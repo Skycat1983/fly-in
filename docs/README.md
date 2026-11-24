@@ -1,5 +1,9 @@
 # Fly-in documentation
 
+For a first-principles explanation, follow the
+[learning guide](learning/README.md), with a build roadmap and separate concept
+lessons, worked traces, exercises, and oral rehearsal.
+
 Read [the execution walkthrough](../meta.md) to refresh how a run works.
 Use the [talking points](talking-points.md) to explain and demonstrate the
 benchmark, priority preference, and terminal renderer.
@@ -19,9 +23,8 @@ requirements; the code and tests show what is actually implemented.
   in the checkpoint, not in the board.
 - Use Git history for obsolete drafts. The removed notes remain available in
   earlier commits; they do not need to remain active documentation.
-- The required root `README.md` is still to be written before submission. It
-  needs setup, example input/output, algorithm, visualization, resources, and
-  AI-use disclosure as specified in the subject.
+- The root [README](../README.md) contains setup, example input/output,
+  algorithms, visualization, resources, and the AI-use disclosure.
 
 ## Project mental model
 
@@ -97,7 +100,7 @@ Playback shows turn zero and every scheduled turn, including drone positions,
 waiting drones, delivery counts, and restricted transit with its destination.
 Hub labels use their configured colors; zone types remain visible as text.
 Common color names map to ANSI terminal colors, with approximations for names
-such as orange and brown. Unknown colors use the terminal's default text color.
+such as orange and brown. Custom color names receive a stable ANSI approximation.
 
 `--delay` sets seconds between frames (default 0.3; zero plays immediately).
 It must be finite and non-negative and affects only visualization. Interactive

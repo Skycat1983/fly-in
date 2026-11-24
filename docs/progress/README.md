@@ -9,17 +9,21 @@ milestones are [shared-route scheduling](2026-11-04-shared-route.md) and
 [candidate discovery](2026-11-04-candidate-routes.md) and
 [automatic assignment](2026-11-04-automatic-assignment.md).
 The [benchmark baseline and priority preference](2026-11-16-benchmarks-priority.md)
-checkpoint is followed by the latest milestone:
-[terminal visualization](2026-11-16-terminal-visualization.md).
+checkpoint was followed by
+[terminal visualization](2026-11-16-terminal-visualization.md). The latest
+checkpoint is the [submission review](2026-11-24-submission-review.md).
 
 ## Current goal
 
-Complete submission documentation and edge-case coverage.
+Prepare for peer review using the [learning guide](../learning/README.md).
+The root README is complete, with helaouta as author. The existing package,
+test, and documentation structure is retained, including a dedicated learning
+directory.
 All nine required maps meet their documented turn targets;
 `make benchmark` repeats this check with independent schedule validation.
 The [talking points](../talking-points.md) cover the implemented changes and
-demo commands. All 53 tests, lint, and required-map benchmarks pass as of
-2026-11-24.
+demo commands. All 67 tests, mandatory/strict lint, and required-map benchmarks
+pass as of 2026-11-24.
 
 ## Milestones
 
@@ -38,7 +42,10 @@ demo commands. All 53 tests, lint, and required-map benchmarks pass as of
 - [x] Prefer priority zones among suitable equal-cost routes.
 - [x] Add colored visual feedback.
 - [x] Compare turn counts with the supplied map targets.
-- [ ] Complete submission README, parser edge cases, docstrings, and lint.
+- [x] Expand parser, CLI, and scheduling edge cases; review docstrings and lint.
+- [x] Complete the root README and retain the existing repository structure.
+- [x] Add a progressive learning guide with separate concept lessons.
+- [ ] Complete learner rehearsal and peer review.
 
 ## Open decisions
 
@@ -46,8 +53,8 @@ demo commands. All 53 tests, lint, and required-map benchmarks pass as of
   on harder maps; it does not enumerate all alternatives.
 - Decide how to improve assignment beyond a shared plan and one round-robin
   spread, especially where routes share bottlenecks.
-- Decide whether a future multi-route scheduler needs a more general move
-  selector than the current one-route, furthest-first order.
+- Evaluate further scheduling improvements beyond deterministic simultaneous
+  projection and conflict pruning, guided by measured turn counts.
 
 ## Logging rule
 

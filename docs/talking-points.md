@@ -1,6 +1,8 @@
 # Fly in implementation talking points
 
 Use these points to explain the recent changes and demonstrate how they work.
+For detailed explanations from the beginning, follow the
+[learning guide](learning/README.md).
 The program produces valid schedules for all ten supplied maps and meets the
 nine required turn targets. Its route and fleet planning remain bounded
 heuristics; meeting those targets does not prove global optimality.
@@ -94,7 +96,7 @@ make lint
 make benchmark
 ```
 
-On 2026-11-24, all 53 tests, lint, type checks, and required benchmark targets
+On 2026-11-24, all 67 tests, mandatory/strict lint, and required benchmark targets
 passed. The priority puzzle demonstrates priority hubs, while the focused
 route tests demonstrate equal-cost tie-breaking specifically.
 
@@ -113,14 +115,23 @@ route tests demonstrate equal-cost tie-breaking specifically.
   are type notation here, not omitted code. Tuples let complete routes serve
   as dictionary keys for deduplication.
 
+## Explain the simultaneous movement correction
+
+- Two drones may swap full adjacent hubs when their link has capacity two.
+  Checking each arrival before either departure incorrectly rejects both.
+- The scheduler now projects all moves together and removes conflicting optional
+  moves until capacities fit. It recomputes counts after each removal, because
+  a canceled departure no longer frees a slot. Restricted arrivals are protected.
+- This handles valid swaps without claiming an optimal move selection for every
+  topology. The shared-route fallback still protects against a stuck spread.
+
 ## State the remaining work
 
-1. Expand malformed-input and CLI-error coverage, plus scheduling cases with
-   merging routes, opposing traffic, and competing restricted arrivals.
-2. Write the required root README with setup, example input/output, algorithms,
-   visualization instructions, resources, and AI-use disclosure.
-3. Review the final code, docstrings, and learning comments against the project
-   subject; rehearse the demo and explain the implementation unaided.
+1. Work through the learning guide, predicting the examples before running them.
+2. Rehearse the demo and explain the code unaided, including the tuple score,
+   simultaneous conflict pruning, and the distinction between routes and schedules.
+3. Obtain peer review and confirm evaluation-specific requirements, including
+   interpretation of the subject's root-file placement wording.
 
 Further route enumeration, capacity-aware fleet assignment, challenger
 optimization, and a coordinate-based renderer are possible improvements.

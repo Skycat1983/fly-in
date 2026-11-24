@@ -39,9 +39,11 @@ order. For goals and history, see [progress](docs/progress/README.md).
 7. **One loop iteration schedules one turn, in four steps:**
    1. Each undelivered drone proposes its next move on its assigned route
       without changing state.
-   2. The simulator chooses moves that fit hub and connection capacities. It
-      handles required restricted arrivals first, then drones furthest along
-      the route. Departures free hub space for arrivals in the same turn.
+   2. The simulator projects all proposed moves together, allowing departures
+      to free hub space in the same turn, including valid swaps. It removes
+      conflicting optional moves and recomputes counts until capacities fit.
+      Required restricted arrivals are protected; otherwise drones furthest
+      along their route take precedence, then lower drone IDs.
    3. It applies all accepted moves together. Rejected proposals wait.
    4. It adds 1 to `turn_counter` and formats one line containing the accepted
       movements in drone-ID order. Waiting drones are omitted.
