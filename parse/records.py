@@ -105,6 +105,10 @@ class RecordParser:
             line_number=line_number,
             field_name="nb_drones",
         )
+        if count <= 0:
+            raise InputFormatError(
+                f"Line {line_number}: nb_drones must be greater than zero"
+            )
 
         return DroneCount(count=count)
 

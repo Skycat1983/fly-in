@@ -1,6 +1,7 @@
 """Choose a fleet schedule from a small set of candidate routes."""
 
-from graph import Graph, MapDefinition
+from graph import Graph
+from parse import MapDefinition
 from simulator import Simulator
 
 

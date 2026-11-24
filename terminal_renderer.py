@@ -42,10 +42,17 @@ class TerminalRenderer:
         return "".join(char if char.isprintable() else "?" for char in value)
 
     def _hub_label(self, hub: Hub, color: bool) -> str:
-        """Color a hub name when its optional named color is recognized."""
+        """Color a hub name using a named or stable custom approximation."""
 
         label = self._text(hub.name)
-        code = COLORS.get((hub.metadata.color or "").lower())
+        configured = hub.metadata.color
+        code = COLORS.get((configured or "").lower())
+        if configured and code is None:
+            # The format allows arbitrary color names. Keep visual feedback
+            # for custom names using a stable, readable ANSI approximation.
+            code = (31, 32, 33, 34, 35, 36)[
+                sum(configured.encode("utf-8")) % 6
+            ]
         if color and code is not None:
             return f"\033[{code}m{label}\033[0m"
         return label

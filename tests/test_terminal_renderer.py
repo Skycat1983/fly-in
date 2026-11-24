@@ -29,6 +29,19 @@ class TerminalStream(StringIO):
 class TerminalRendererTests(unittest.TestCase):
     """Replay real schedules through plain and interactive output streams."""
 
+    def test_custom_color_names_still_provide_visual_feedback(self) -> None:
+        """Arbitrary legal color names receive a stable ANSI approximation."""
+
+        original = InputParser(RESTRICTED).parse()
+        custom = replace(original.start_hub, metadata=replace(
+            original.start_hub.metadata, color="rainbow",
+        ))
+        renderer = TerminalRenderer(replace(original, start_hub=custom))
+        label = renderer._hub_label(custom, True)
+        self.assertRegex(label, r"\x1b\[3[1-6]mstart\x1b\[0m")
+        self.assertEqual(label, renderer._hub_label(custom, True))
+        self.assertEqual(renderer._hub_label(custom, False), "start")
+
     def test_redirected_cli_shows_waiting_and_delivery(self) -> None:
         """Piped visualization retains every frame with no ANSI escapes."""
 

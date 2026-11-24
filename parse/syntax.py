@@ -127,6 +127,11 @@ def split_metadata(
 
     main_text = text[:opening_index].strip()
 
+    if "]" in main_text:
+        raise InputFormatError(
+            f"Line {line_number}: malformed metadata brackets in {text!r}"
+        )
+
     if not main_text:
         raise InputFormatError(
             f"Line {line_number}: missing data before metadata"

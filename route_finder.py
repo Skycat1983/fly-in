@@ -1,26 +1,9 @@
+"""Find routes by travel time, preferring priority zones on cost ties."""
+
 import heapq
+
 from graph import Graph
-from formatting import format_connection, format_hub  # noqa: F401
 from parse import ZoneKind
-
-
-"""
-what are the edges here?
-what are the node values?
-what is the min priority queue? is that where we use heapq?
-how do i read time complexity like this: O(V^2) or this O((V + E) log V)
-and deduce meaning from it?
-
-  Graph concept       Your project
-  -----------------------------------------------
-  node                Hub
-  node identifier     hub.name
-  edge                Connection
-  edge weight         cost of entering destination
-  best-known cost     self.distances[hub_name]
-  parent in route     self.previous[hub_name]
-  finished node       hub name in self.visited
-"""
 
 
 class RouteFinder:
@@ -67,7 +50,6 @@ class RouteFinder:
             return 2
         return 1
 
-    # ? excluded is
     def find_shortest_path(
         # every param after * must be named when called
         self, *, excluded_connection: frozenset[str] | None = None,
@@ -140,7 +122,6 @@ class RouteFinder:
 
         route.append(start_name)
         route.reverse()
-        # TODO: add exceptions for failure details.
         return route
 
     #  max_paths caps the returned list, including best_route

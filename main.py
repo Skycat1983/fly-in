@@ -43,7 +43,7 @@ def main() -> int:
     try:
         candidates = route_finder.find_candidate_paths()
         turn_lines = FleetPlanner(map_data, graph).choose_schedule(candidates)
-    except (ValueError, NotImplementedError) as error:
+    except ValueError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 

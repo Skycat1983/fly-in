@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
 from formatting import format_movement
-from graph import Graph, MapDefinition
-from parse import Connection, Hub, ZoneKind
+from graph import Graph
+from parse import Connection, Hub, MapDefinition, ZoneKind
 
 
 @dataclass(frozen=True)
@@ -69,7 +70,7 @@ class Drone:
             path[self.route_index], destination.name
         )
         if destination.metadata.zone is ZoneKind.RESTRICTED:
-            # ? get clarity here
+            # Keep the route index at the source until next turn's arrival.
             return MoveProposal(
                 self, connection, connection,
                 self.route_index, destination,
@@ -111,21 +112,17 @@ class Simulator:
     def _choose_moves(
         self, proposals: list[MoveProposal], drones: list[Drone],
     ) -> list[MoveProposal]:
-        """Accept moves that fit hub, reservation, and connection capacity."""
+        """Prune conflicting proposals using simultaneous projected counts.
 
-        # Start with the positions and promised arrivals at this turn's start.
-        occupancy = {name: 0 for name in self.graph.hubs_by_name}
-        reserved = {name: 0 for name in self.graph.hubs_by_name}
-        for drone in drones:
-            if isinstance(drone.location, Hub):
-                occupancy[drone.location.name] += 1
-            if drone.in_transit_to is not None:
-                reserved[drone.in_transit_to.name] += 1
+        Begin with all moves so departures can free space even for swaps.
+        Remove the lowest-priority conflicting optional move and recompute:
+        removing a departure may consume space needed by another arrival.
+        Required restricted arrivals are never removed. At most one move is
+        removed per pass, so this terminates after at most len(proposals)
+        removals. Selection is deterministic but not globally optimal.
+        """
 
-        used_links: dict[tuple[str, str], int] = {}
-        accepted: list[MoveProposal] = []
-        # Required arrivals go first; leaders then make room for followers.
-        order = sorted(
+        accepted = sorted(
             proposals,
             key=lambda move: (
                 not move.required,
@@ -133,50 +130,57 @@ class Simulator:
                 move.drone.drone_id,
             ),
         )
+        while accepted:
+            occupancy: Counter[str] = Counter()
+            for drone in drones:
+                if isinstance(drone.location, Hub):
+                    occupancy[drone.location.name] += 1
+                if drone.in_transit_to is not None:
+                    occupancy[drone.in_transit_to.name] += 1
 
-        for move in order:
-            link = (move.connection.source, move.connection.destination)
-            link_capacity = move.connection.metadata.max_link_capacity
-            if used_links.get(link, 0) >= link_capacity:
-                if move.required:
-                    raise ValueError(
-                        "A required arrival exceeds link capacity"
-                    )
-                continue
+            link_use: Counter[tuple[str, str]] = Counter()
+            targets: dict[int, str] = {}
+            for move in accepted:
+                target = move.in_transit_to
+                if isinstance(move.destination, Hub):
+                    target = move.destination
+                if target is None:
+                    raise ValueError("A move must target a hub or connection")
+                targets[move.drone.drone_id] = target.name
+                if isinstance(move.drone.location, Hub):
+                    occupancy[move.drone.location.name] -= 1
+                # Required arrivals replace a reservation already counted.
+                if not move.required:
+                    occupancy[target.name] += 1
+                link_use[(move.connection.source,
+                          move.connection.destination)] += 1
 
-            target_hub = move.in_transit_to
-            if isinstance(move.destination, Hub):
-                target_hub = move.destination
-            if target_hub is None:
-                raise ValueError("A move must target a hub or its connection")
+            full_hubs = {
+                name for name, count in occupancy.items()
+                if (capacity := self.graph.get_hub(name).metadata.max_drones)
+                is not None and count > capacity
+            }
+            full_links = {
+                key for key, count in link_use.items()
+                if count > self.graph.get_connection(*key)
+                .metadata.max_link_capacity
+            }
+            if not full_hubs and not full_links:
+                return accepted
 
-            capacity = target_hub.metadata.max_drones
-            planned_occupancy = (
-                occupancy[target_hub.name] + reserved[target_hub.name]
-            )
-            if capacity is not None:
-                # Arrival replaces its reservation; a new move needs a slot.
-                if move.required and planned_occupancy > capacity:
-                    raise ValueError("A required arrival exceeds hub capacity")
-                if not move.required and planned_occupancy >= capacity:
-                    continue
-
-            source = move.drone.location
-            # Change projected counts only after the move has passed checks.
-            if isinstance(source, Hub):
-                occupancy[source.name] -= 1
-            if move.required:
-                reserved[target_hub.name] -= 1
-                occupancy[target_hub.name] += 1
-            elif isinstance(move.destination, Connection):
-                reserved[target_hub.name] += 1
+            for index in range(len(accepted) - 1, -1, -1):
+                move = accepted[index]
+                key = (move.connection.source, move.connection.destination)
+                if not move.required and (
+                    key in full_links
+                    or targets[move.drone.drone_id] in full_hubs
+                ):
+                    del accepted[index]
+                    break
             else:
-                occupancy[target_hub.name] += 1
+                raise ValueError("Required arrivals exceed available capacity")
 
-            used_links[link] = used_links.get(link, 0) + 1
-            accepted.append(move)
-
-        return accepted
+        return []
 
     def traverse(self, path: list[str]) -> list[str]:
         """Assign one route to every drone and schedule their turns."""
