@@ -1,0 +1,4 @@
+- what is frozenset? i see this in route_finder. how does it help here? is it like a set that persists after the function/method call ends, staying in the class state somehow?
+- why does fund_candidate_paths have a max_paths value?
+- what does 'zip' do?
+- what is '...' in the alternatives dict?

@@ -1,6 +1,8 @@
 # Fly-in documentation
 
 Read [the execution walkthrough](../meta.md) to refresh how a run works.
+Use the [talking points](talking-points.md) to explain and demonstrate the
+benchmark, priority preference, and terminal renderer.
 Start with [progress](progress/README.md) to see the current goal. Read the
 [checkpoint log](progress/2026-10-29-restart.md) for the evidence and reasoning
 behind the handoff. The [subject](../fly-in.pdf) is the source of truth for
@@ -29,6 +31,12 @@ small set of candidates; `FleetPlanner` compares a shared route with a spread
 across those candidates; `simulator.py` schedules drones along the chosen
 routes. A route is a *plan*, not a schedule.
 
+`ScheduleValidator` independently replays generated movement lines in tests
+to check adjacency, restricted transit, capacities, and delivery.
+`TerminalRenderer` replays those lines for display when `--visualize` is used.
+Both consumers use `formatting.parse_movement` to read tokens; the renderer
+does not make scheduling decisions or validate capacity rules.
+
 A hub is a graph vertex and a connection is a bidirectional edge. The current
 route cost is the cost of **entering the destination hub**: normal and priority
 cost 1 turn, restricted costs 2, and blocked cannot be entered. Coordinates
@@ -45,8 +53,10 @@ movement token.
 For the one-route search, `previous[hub]` records the hub from which the best
 known path arrived. Following those links from the end walks backward, so the
 route is reversed once before returning it. `[]` currently means unreachable.
-Priority zones currently cost 1 like normal zones; preference among equal-cost
-routes is not implemented yet.
+Priority zones cost 1 like normal zones. Among equal-cost routes, the finder
+prefers the route entering more priority hubs. It compares
+`(travel_cost, -priority_count)`; the negative count puts more priority visits
+first without changing travel time. Candidate alternatives use the same order.
 
 ## Map guide
 
@@ -66,3 +76,35 @@ The challenger map is optional.
 
 These are optimization targets. Correct movement and capacity handling comes
 first. Evaluation may use maps not included in this repository.
+
+Run `make benchmark` to generate and independently replay all ten schedules,
+then print their turn counts beside these targets. The command exits with
+code 1 for an invalid schedule, an input error, or a missed required-map
+target. The challenger is validated, but its 45-turn reference is informational.
+`make test` checks behavior; `make benchmark` checks the supplied-map targets.
+See the [validated baseline](progress/2026-11-16-benchmarks-priority.md).
+
+## Terminal visualization
+
+The default CLI still prints only movement lines. To watch a hub-list replay:
+
+```sh
+make visualize MAP=maps/easy/02_simple_fork.txt
+python3 main.py maps/medium/03_priority_puzzle.txt --visualize --delay 0.5
+```
+
+Playback shows turn zero and every scheduled turn, including drone positions,
+waiting drones, delivery counts, and restricted transit with its destination.
+Hub labels use their configured colors; zone types remain visible as text.
+Common color names map to ANSI terminal colors, with approximations for names
+such as orange and brown. Unknown colors use the terminal's default text color.
+
+`--delay` sets seconds between frames (default 0.3; zero plays immediately).
+It must be finite and non-negative and affects only visualization. Interactive
+terminals redraw in place. Ctrl-C stops playback and restores the cursor.
+Set `NO_COLOR=1` to disable color. Redirected output and `TERM=dumb` produce
+plain frames without animation delays or cursor controls.
+
+This first renderer lists hubs in map order; it does not draw a coordinate-based
+network. Large maps may require a taller terminal or redirected output to read
+all rows. No extra packages are needed. See `python3 main.py --help` for options.

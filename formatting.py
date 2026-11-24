@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from enum import Enum
 from functools import singledispatch
+import re
 
 from parse import Connection, Hub
 
@@ -12,6 +13,24 @@ def format_movement(drone_id: int, location_name: str) -> str:
     """Format a move to a hub or connection for simulation output."""
 
     return f"D{drone_id}-{location_name}"
+
+
+def parse_movement(
+    token: str, drone_count: int, turn: int,
+) -> tuple[int, str]:
+    """Read one movement token, checking its syntax and drone ID.
+
+    The destination remains a name: callers interpret it as a hub or link.
+    Splitting only after the drone ID preserves connection labels.
+    """
+
+    match = re.fullmatch(r"D(\d+)-(.+)", token)
+    if match is None:
+        raise ValueError(f"Turn {turn}: malformed movement {token!r}")
+    drone_id = int(match.group(1))
+    if not 1 <= drone_id <= drone_count:
+        raise ValueError(f"Turn {turn}: unknown drone D{drone_id}")
+    return drone_id, match.group(2)
 
 
 @singledispatch

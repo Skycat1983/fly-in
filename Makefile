@@ -1,7 +1,7 @@
 PYTHON ?= python3
 MAP ?= maps/easy/01_linear_path.txt
 
-.PHONY: install run debug test lint lint-strict clean
+.PHONY: install run visualize debug test benchmark lint lint-strict clean
 
 install:
 	$(PYTHON) -m pip install -r requirements.txt
@@ -9,11 +9,17 @@ install:
 run:
 	$(PYTHON) main.py $(MAP)
 
+visualize:
+	$(PYTHON) main.py $(MAP) --visualize
+
 debug:
 	$(PYTHON) -m pdb main.py $(MAP)
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
+
+benchmark:
+	$(PYTHON) benchmark.py
 
 lint:
 	$(PYTHON) -m flake8 .

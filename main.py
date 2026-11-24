@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Command-line entry point for the drone routing program."""
 
+import argparse
+import math
 from pathlib import Path
 import sys
 
@@ -8,22 +10,26 @@ from fleet_planner import FleetPlanner
 from graph import Graph
 from parse import InputFormatError, InputParser
 from route_finder import RouteFinder
+from terminal_renderer import TerminalRenderer
 
 
 def main() -> int:
-    """Parse a map and print each completed simulation turn."""
+    """Parse a map and print movements or replay a terminal visualization."""
 
-    if len(sys.argv) != 2:
-        program = Path(sys.argv[0]).name
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("map", type=Path, metavar="PATH_TO_MAP_FILE")
+    parser.add_argument("--visualize", action="store_true",
+                        help="replay drone positions in the terminal")
+    parser.add_argument("--delay", type=float, default=0.3, metavar="SECONDS",
+                        help="seconds between visual frames (default: 0.3)")
+    try:
+        args = parser.parse_args()
+        if not math.isfinite(args.delay) or args.delay < 0:
+            parser.error("--delay must be a finite, non-negative number")
+    except SystemExit as error:
+        return int(error.code or 0)
 
-        print(
-            f"Usage: {program} PATH_TO_MAP_FILE",
-            file=sys.stderr,
-        )
-
-        return 2
-
-    path = Path(sys.argv[1])
+    path = args.map
 
     try:
         map_data = InputParser(path).parse()
@@ -41,8 +47,17 @@ def main() -> int:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    for line in turn_lines:
-        print(line)
+    if args.visualize:
+        try:
+            TerminalRenderer(map_data).play(turn_lines, delay=args.delay)
+        except KeyboardInterrupt:
+            return 130
+        except ValueError as error:
+            print(f"Error: {error}", file=sys.stderr)
+            return 1
+    else:
+        for line in turn_lines:
+            print(line)
 
     return 0
 

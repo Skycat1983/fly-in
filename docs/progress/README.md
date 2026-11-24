@@ -1,18 +1,25 @@
 # Progress board
 
-Updated 2026-11-04. See the [restart checkpoint](2026-10-29-restart.md),
+Updated 2026-11-24. See the [restart checkpoint](2026-10-29-restart.md),
 [normal-movement checkpoint](2026-11-04-normal-movement.md), and
 [restricted-transit checkpoint](2026-11-04-restricted-transit.md). The recent
 milestones are [shared-route scheduling](2026-11-04-shared-route.md) and
-[manual fork assignment](2026-11-04-manual-fork.md). The latest checkpoint is
-[automatic assignment](2026-11-04-automatic-assignment.md), following
-[candidate-route discovery](2026-11-04-candidate-routes.md).
+[manual fork assignment](2026-11-04-manual-fork.md). These were followed by
+[schedule replay validation](2026-11-04-schedule-replay.md), following
+[candidate discovery](2026-11-04-candidate-routes.md) and
+[automatic assignment](2026-11-04-automatic-assignment.md).
+The [benchmark baseline and priority preference](2026-11-16-benchmarks-priority.md)
+checkpoint is followed by the latest milestone:
+[terminal visualization](2026-11-16-terminal-visualization.md).
 
 ## Current goal
 
-Validate generated schedules independently on the supplied maps, then improve
-route choice where the current two-plan policy leaves avoidable delays. The
-simple fork now completes in four turns through the CLI.
+Complete submission documentation and edge-case coverage.
+All nine required maps meet their documented turn targets;
+`make benchmark` repeats this check with independent schedule validation.
+The [talking points](../talking-points.md) cover the implemented changes and
+demo commands. All 53 tests, lint, and required-map benchmarks pass as of
+2026-11-24.
 
 ## Milestones
 
@@ -27,10 +34,10 @@ simple fork now completes in four turns through the CLI.
 - [x] Schedule manually assigned routes on the simple fork in four turns.
 - [x] Discover alternative route candidates on the simple fork.
 - [x] Assign drones to candidate routes automatically with a two-plan trial.
-- [ ] Independently validate generated schedules on supplied maps.
-- [ ] Prefer priority zones among suitable equal-cost routes.
-- [ ] Add colored visual feedback.
-- [ ] Compare turn counts with the supplied map targets.
+- [x] Independently replay and validate schedules on all supplied maps.
+- [x] Prefer priority zones among suitable equal-cost routes.
+- [x] Add colored visual feedback.
+- [x] Compare turn counts with the supplied map targets.
 - [ ] Complete submission README, parser edge cases, docstrings, and lint.
 
 ## Open decisions

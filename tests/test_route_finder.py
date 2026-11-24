@@ -187,6 +187,113 @@ class RouteFinderTests(unittest.TestCase):
         )
         self.assertEqual(finder.distances["goal"], 3)
 
+    def test_priority_preference_does_not_depend_on_names(self) -> None:
+        """Either alphabetical branch wins when it has the priority hub."""
+
+        for priority_name, normal_name in (("z", "a"), ("a", "z")):
+            with self.subTest(priority=priority_name):
+                map_data = make_map(
+                    (
+                        make_hub(HubKind.REGULAR, normal_name),
+                        make_hub(HubKind.REGULAR, priority_name,
+                                 ZoneKind.PRIORITY),
+                    ),
+                    (
+                        Connection("start", normal_name),
+                        Connection(normal_name, "end"),
+                        Connection("start", priority_name),
+                        Connection(priority_name, "end"),
+                    ),
+                )
+                finder = RouteFinder(Graph(map_data))
+                preferred = ["start", priority_name, "end"]
+                self.assertEqual(finder.find_shortest_path(), preferred)
+                self.assertEqual(finder.distances["end"], 2)
+                self.assertEqual(finder.find_candidate_paths(), [
+                    preferred, ["start", normal_name, "end"],
+                ])
+                self.assertEqual(finder.find_candidate_paths(1), [preferred])
+
+    def test_priority_preference_survives_a_merge(self) -> None:
+        """A shared normal tail retains the preferred branch's score."""
+
+        map_data = make_map(
+            (
+                make_hub(HubKind.REGULAR, "a"),
+                make_hub(HubKind.REGULAR, "z"),
+                make_hub(HubKind.REGULAR, "priority", ZoneKind.PRIORITY),
+                make_hub(HubKind.REGULAR, "normal"),
+                make_hub(HubKind.REGULAR, "merge"),
+            ),
+            (
+                Connection("start", "a"),
+                Connection("a", "normal"),
+                Connection("normal", "merge"),
+                Connection("start", "z"),
+                Connection("z", "priority"),
+                Connection("priority", "merge"),
+                Connection("merge", "end"),
+            ),
+        )
+        finder = RouteFinder(Graph(map_data))
+        self.assertEqual(finder.find_shortest_path(),
+                         ["start", "z", "priority", "merge", "end"])
+        self.assertEqual(finder.distances["end"], 4)
+
+    def test_alternatives_prefer_priority_before_truncation(self) -> None:
+        """A candidate limit keeps the preferred equal-cost alternative."""
+
+        map_data = make_map(
+            (make_hub(HubKind.REGULAR, "a"),)
+            + tuple(make_hub(HubKind.REGULAR, name, ZoneKind.PRIORITY)
+                    for name in ("p", "q", "r")),
+            (
+                Connection("start", "a"),
+                Connection("start", "p"),
+                Connection("a", "q"),
+                Connection("p", "q"),
+                Connection("p", "r"),
+                Connection("q", "end"),
+                Connection("r", "end"),
+            ),
+        )
+        finder = RouteFinder(Graph(map_data))
+        expected = [
+            ["start", "p", "q", "end"],
+            ["start", "p", "r", "end"],
+            ["start", "a", "q", "end"],
+        ]
+        self.assertEqual(finder.find_candidate_paths(), expected)
+        self.assertEqual(finder.find_candidate_paths(2), expected[:2])
+
+    def test_more_priority_hubs_win_only_at_equal_cost(self) -> None:
+        """Count priority entries along the whole route, keeping time first."""
+
+        for shortcut in (False, True):
+            with self.subTest(shortcut=shortcut):
+                connections: tuple[Connection, ...] = (
+                    Connection("start", "a_priority"),
+                    Connection("a_priority", "normal"),
+                    Connection("normal", "end"),
+                    Connection("start", "z_priority"),
+                    Connection("z_priority", "second_priority"),
+                    Connection("second_priority", "end"),
+                )
+                if shortcut:
+                    connections += (Connection("start", "normal"),)
+                map_data = make_map(
+                    tuple(make_hub(HubKind.REGULAR, name, ZoneKind.PRIORITY)
+                          for name in ("a_priority", "z_priority",
+                                       "second_priority"))
+                    + (make_hub(HubKind.REGULAR, "normal"),),
+                    connections,
+                )
+                finder = RouteFinder(Graph(map_data))
+                expected = (["start", "normal", "end"] if shortcut else
+                            ["start", "z_priority", "second_priority", "end"])
+                self.assertEqual(finder.find_shortest_path(), expected)
+                self.assertEqual(finder.distances["end"], 2 if shortcut else 3)
+
     def test_single_route_has_no_alternative_candidate(self) -> None:
         """A connection whose removal disconnects the map adds no route."""
 

@@ -6,8 +6,9 @@ order. For goals and history, see [progress](docs/progress/README.md).
 
 ## From input to route
 
-1. **`main.py` receives a map path.** It requires exactly one command-line
-   argument. A missing or extra argument prints usage and exits with code 2.
+1. **`main.py` receives a map path.** It accepts optional `--visualize` and
+   `--delay SECONDS` flags. Missing paths or invalid arguments print usage and
+   exit with code 2. `--help` prints the available options.
 2. **`InputParser.parse()` reads the file.** It ignores comments and blank
    lines, turns records into typed hubs and connections, validates the map,
    and returns a `MapDefinition`. File or format errors print to stderr and
@@ -18,7 +19,10 @@ order. For goals and history, see [progress](docs/progress/README.md).
 4. **`RouteFinder(graph).find_candidate_paths()` plans routes.** Dijkstra's
    algorithm explores hubs by lowest known cost. Entering a normal or
    priority hub costs 1 turn; restricted costs 2; blocked hubs are skipped.
-   Predecessor links reconstruct the best route. The finder retries with one
+   Equal-cost routes prefer more priority-hub entries. The search compares
+   `(travel_cost, -priority_count)`: smaller time wins first, then more
+   priority visits. Predecessor links reconstruct the best route.
+   The finder retries with one
    connection of that route excluded to collect alternatives. It returns an
    empty candidate list if the end cannot be reached.
 
@@ -43,7 +47,11 @@ order. For goals and history, see [progress](docs/progress/README.md).
       movements in drone-ID order. Waiting drones are omitted.
 8. **Delivery ends the loop.** When every drone is at the last route entry,
    there are no proposals. The simulator returns its lines; `main()` prints
-   them and exits with code 0. A turn with no accepted move reports an error.
+   them and exits with code 0. With `--visualize`, `TerminalRenderer.play()`
+   instead shows the initial state and replays each movement line, using the
+   token parser shared with `ScheduleValidator`. It draws colored hub labels,
+   waiting/delivered drones, and transit destinations. A turn with no accepted
+   move reports an error.
 
 For the default two-drone map, each turn ends in these positions:
 
@@ -63,5 +71,14 @@ turn.
 
 **Current boundary:** assignment compares only two plans: everyone on the
 best route, or one round-robin spread. Candidate discovery is limited to
-excluding one best-route connection at a time. Priority preference and
-colored output are future work.
+excluding one best-route connection at a time. Priority preference applies to
+route search and candidate ordering; the fleet planner still chooses between
+its two plans by completion turns. Visualization is a hub list rather than a
+coordinate-based network drawing.
+
+`make test` also replays the generated lines for all supplied maps with
+`ScheduleValidator`. This checks movement and capacity rules separately from
+the simulator; it does not run during normal CLI output.
+
+`make benchmark` performs the same independent replay and checks completion
+turns against required-map targets. The challenger reference is informational.
