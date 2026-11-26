@@ -9,6 +9,12 @@ The goal is to be able to explain **why each piece exists**, trace its state by
 hand, and make a small change without guessing. Reading every source file in
 alphabetical order is less useful than building one working behavior at a time.
 
+For interactive practice after reading, use the
+[voice examiner pack](../evaluation/README.md). It adds easy/medium/advanced
+questions, mutation predictions, design exercises, and the exact evaluation's
+live-coding drill. Read the [audit](../evaluation/audit.md) for the newer sheet's
+performance criteria; older subject targets below are not the same table.
+
 ## How to use these lessons
 
 1. Read the [build roadmap](00-build-roadmap.md) first.

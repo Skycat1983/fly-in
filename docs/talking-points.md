@@ -1,10 +1,14 @@
 # Fly in implementation talking points
 
+For voice sessions, use the [examiner pack](evaluation/README.md). The
+[new evaluation-sheet audit](evaluation/audit.md) supersedes any inference
+that passing the older subject benchmarks meets every sheet performance item.
+
 Use these points to explain the recent changes and demonstrate how they work.
 For detailed explanations from the beginning, follow the
 [learning guide](learning/README.md).
 The program produces valid schedules for all ten supplied maps and meets the
-nine required turn targets. Its route and fleet planning remain bounded
+nine older subject turn targets. Its route and fleet planning remain bounded
 heuristics; meeting those targets does not prove global optimality.
 
 ## Explain the execution flow

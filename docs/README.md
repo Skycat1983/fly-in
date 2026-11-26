@@ -1,5 +1,9 @@
 # Fly-in documentation
 
+For evaluation readiness, start with the [sheet audit](evaluation/audit.md).
+For a repo-aware voice quiz, use the [examiner pack](evaluation/README.md),
+with tiered questions, answer criteria, session modes, and live-coding drills.
+
 For a first-principles explanation, follow the
 [learning guide](learning/README.md), with a build roadmap and separate concept
 lessons, worked traces, exercises, and oral rehearsal.
@@ -9,8 +13,11 @@ Use the [talking points](talking-points.md) to explain and demonstrate the
 benchmark, priority preference, and terminal renderer.
 Start with [progress](progress/README.md) to see the current goal. Read the
 [checkpoint log](progress/2026-10-29-restart.md) for the evidence and reasoning
-behind the handoff. The [subject](../fly-in.pdf) is the source of truth for
-requirements; the code and tests show what is actually implemented.
+behind the handoff. The checked-in [evaluation sheet](../fly-in-evaluation.md)
+is available to remote readers. The original subject PDF is a local reference
+and is not tracked in this repository; obtain it from the assignment if needed.
+The code and tests show what is actually implemented, and the audit distinguishes
+the older subject targets from the newer sheet's criteria.
 
 ## How to keep these notes useful
 
@@ -77,7 +84,9 @@ The challenger map is optional.
 | Hard: maze / capacity / ultimate | 8 / 12 / 15 | ≤30 / ≤35 / ≤45 turns |
 | Challenger: impossible dream | 25 | 45-turn reference; optional |
 
-These are optimization targets. Correct movement and capacity handling comes
+These are the older subject optimization targets. For the supplied evaluation
+sheet's different optima and margins, read the [audit](evaluation/audit.md).
+Correct movement and capacity handling comes
 first. Evaluation may use maps not included in this repository.
 
 Run `make benchmark` to generate and independently replay all ten schedules,

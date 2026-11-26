@@ -11,12 +11,14 @@ It prints a schedule or replays it as a colored terminal visualization.
 
 The implementation uses Python's standard library for execution and tests.
 Graph indexing, route search, and scheduling are implemented locally without
-external graph libraries. All nine supplied required maps meet their reference
-turn targets. The optional challenger completes in 55 turns; its reference is
+external graph libraries. All nine supplied required maps meet the older subject
+reference turn targets. The optional challenger completes in 55 turns; its reference is
 45. These results do not prove globally optimal schedules on arbitrary maps.
 
 Start with the [learning guide](docs/learning/README.md) for a step-by-step
-explanation of the project and its Python concepts.
+explanation of the project and its Python concepts. For interactive practice,
+use the [voice examiner pack](docs/evaluation/README.md) and the
+[evaluation-sheet audit](docs/evaluation/audit.md).
 
 ## Instructions
 
@@ -95,7 +97,7 @@ both endpoints have unlimited occupancy. Unknown metadata is retained as
 extension data. Invalid syntax, zone types, and regular-hub/link capacities
 produce parsing errors.
 
-## Algorithms and implementation strategy
+## Algorithm explanation
 
 The main components are `InputParser`, `RecordParser`, `Graph`, `RouteFinder`,
 `FleetPlanner`, `Drone`, `Simulator`, `ScheduleValidator`, and `TerminalRenderer`.
@@ -191,6 +193,13 @@ benchmark exit statuses, and terminal playback. See the [review checkpoint](docs
 | Hard | 13 / 16 / 26 | ≤30 / ≤35 / ≤45 |
 | Optional challenger | 55 | 45 reference |
 
+The supplied [evaluation sheet](fly-in-evaluation.md) uses a different optimum
+and margin table: circular loop currently misses its +25% margin, circular loop
+and priority puzzle miss exact optimum, and challenger misses its 43-turn bonus.
+The sheet explicitly makes speed non-failing. See the
+[evaluation audit](docs/evaluation/audit.md) for evidence and human review items.
+The table above and `make benchmark` retain the earlier subject targets.
+
 `make benchmark` exits unsuccessfully if a schedule is invalid, an input fails,
 or a required map exceeds its target. Exceeding the optional reference alone
 is not a failure. Evaluation may use unfamiliar maps.
@@ -215,7 +224,8 @@ repository documentation. In the documented work, this includes independent
 schedule validation, benchmark reporting, priority-route tie-breaking, terminal
 playback and CLI options, parser edge cases, and simultaneous-move corrections.
 It also drafted the README, progress checkpoints, talking points, and the
-concept-by-concept learning guide, and ran
+concept-by-concept learning guide, evaluation-sheet audit, and voice-practice
+question bank, and ran
 local tests and static checks. AI assistance extended to implementation code,
 not only editing prose. The learner remains responsible for understanding the
 submitted code and explaining or modifying it during peer review. Automated
