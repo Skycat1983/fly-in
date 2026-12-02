@@ -30,6 +30,7 @@ class InputParser:
         self.path = path
         self._record_parser = RecordParser()
 
+# ? what is Iterator? a function with different return each call?
     def _read_lines(self) -> Iterator[tuple[int, str]]:
         """Yield meaningful source lines with their one-based line numbers.
 
