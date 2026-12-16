@@ -16,9 +16,6 @@ from .models import (
 from .records import RecordParser
 from .validation import LocatedConnection, LocatedHub, validate_map
 
-# InputParser reads map files, assembles their records, and validates the
-# complete map.
-
 
 class InputParser:
     """Parse one drone map file identified by a filesystem path."""
@@ -91,7 +88,6 @@ class InputParser:
                     f"Line {line_number}: the first record must be nb_drones"
                 )
 
-# assembling the map. switch statement in JS
             match record:
                 case DroneCount():
                     if drone_count is not None:

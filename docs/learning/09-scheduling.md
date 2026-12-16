@@ -18,23 +18,22 @@ even though D1's token appears first.
 
 ## The projected occupancy equation
 
-For a hub, start with current occupants plus pending restricted reservations.
-Subtract accepted departures. Add accepted new arrivals and new restricted
-reservations. A mandatory arrival replaces its already-counted reservation,
-so it does not add another slot to this combined total.
+In `_find_conflicts`, count a mandatory arrival once, using the pending
+destination. Then subtract departures and add ordinary arrivals.
 
 ```text
-projected slots = current occupants + existing reservations
-                  - accepted departures + new incoming commitments
+this turn = occupants + mandatory arrivals − departures + ordinary arrivals
+next turn reservations = new restricted entries
 ```
 
-Compare this value with capacity. Start/end capacity is `None`, so those hubs
-are exempt. Count connection use across both directions and compare against
-one shared `max_link_capacity`.
+Compare each count to the hub capacity. Python's `Counter` union takes the
+maximum per key, which tests both limits at once. Start and end are unlimited.
+For each connection, count ordinary crossings and new transit entries in
+both directions together. Required arrivals release their links.
 
-`Counter` is convenient because a missing key has count zero. The scheduler
-uses counters for projected hub use and link use rather than manually
-initializing every possible counter entry.
+If departures cannot make room, `traverse_routes` catches `ScheduleConflict`
+and repeats the trial with new reservations added to current occupancy.
+This can delay a follower, but guarantees space from entry onward.
 
 ## Why the old sequential check failed
 
@@ -94,7 +93,7 @@ uses a bounded, deterministic policy that can be tested and explained.
 
 ## Read the code and say it aloud
 
-Read `_choose_moves` and `traverse_routes` in [simulator.py](../../simulator.py).
+Read `_run`, `_choose_moves` and `_find_conflicts` in [simulator.py](../../simulator.py).
 Read opposing-traffic and restricted-contention tests in
 [test_edge_cases.py](../../tests/test_edge_cases.py).
 

@@ -43,6 +43,16 @@ class FleetPlannerTests(unittest.TestCase):
             FORK_OUTPUT,
         )
 
+    def test_invalid_spread_route_is_reported(self) -> None:
+        """A valid shared plan must not hide a malformed alternative."""
+
+        data = InputParser(FORK_MAP).parse()
+        graph = Graph(data)
+        best = RouteFinder(graph).find_shortest_path()
+        with self.assertRaisesRegex(ValueError, "invalid step"):
+            planner = FleetPlanner(data, graph)
+            planner.choose_schedule([best, ["start", "goal"]])
+
     def test_cli_uses_both_fork_branches(self) -> None:
         """The CLI prints the selected four-turn schedule."""
 

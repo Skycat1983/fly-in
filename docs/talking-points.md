@@ -1,15 +1,18 @@
 # Fly in implementation talking points
 
-For voice sessions, use the [examiner pack](evaluation/README.md). The
-[new evaluation-sheet audit](evaluation/audit.md) supersedes any inference
-that passing the older subject benchmarks meets every sheet performance item.
+Start with the [class guide](../overview.md), then follow [one execution](../meta.md).
+Use [worked traces](evaluation/worked-traces.md) for questions about individual
+turns and the [examiner pack](evaluation/README.md) for a mock review.
 
-Use these points to explain the recent changes and demonstrate how they work.
-For detailed explanations from the beginning, follow the
-[learning guide](learning/README.md).
-The program produces valid schedules for all ten supplied maps and meets the
-nine older subject turn targets. Its route and fleet planning remain bounded
-heuristics; meeting those targets does not prove global optimality.
+## A one-minute explanation
+
+“I read a map once and index each connection in both directions. Dijkstra
+finds the cheapest route for one drone. A whole fleet might finish sooner
+by splitting up, so I also look for alternatives and simulate two assignments
+when possible. Each turn, I collect proposals before moving anyone. That lets
+a drone use space another drone frees during the same turn. I print the
+shorter successful schedule. In tests and benchmarks I replay those printed
+movements independently to check that the schedule obeys the map.”
 
 ## Explain the execution flow
 
@@ -33,10 +36,39 @@ heuristics; meeting those targets does not prove global optimality.
 - Sharing token parsing with the renderer keeps the output syntax consistent;
   movement and capacity checks remain separate from simulation.
 - `make benchmark` fails on invalid output, input errors, or a missed required
-  turn target. The challenger's 45-turn reference is informational, though its
-  schedule must still be valid.
-- Current turns are easy **4 / 4 / 4**, medium **8 / 15 / 7**, and hard
-  **13 / 16 / 26**, in filename order. The optional challenger takes **55**.
+  turn target. PDF v3.1 allows at most `optimum * 5 // 4` turns on each
+  required map. Circular Loop has optimum 10, so 12 passes and 13 fails.
+- Observed turns in filename order are **4 / 4 / 4**, **8 / 10 / 6** and
+  **13 / 16 / 26**. The optional challenger takes **43**. All match the
+  published optima. The bounded search can still miss a better assignment
+  on a new map.
+
+## Walk through the hardest turn
+
+For two drones sharing a capacity-one restricted crossing, write this down.
+
+```text
+D1-start-restricted
+D1-restricted D2-start-restricted
+D1-goal D2-restricted
+D2-goal
+```
+
+**Why can D2 move on turn two?** D1 must arrive and releases the link.
+D2 uses the link now and needs the hub next turn. D1 leaves on turn three.
+
+**Where is that decided?** In [simulator.py](../simulator.py), `_run` collects
+proposals. `_find_conflicts` checks current occupancy and next-turn reservations.
+Counter union takes the larger count per hub. One occupant and one future
+reservation fit because they refer to different turns. `_choose_moves`
+removes one conflicting optional move and recomputes. A canceled departure
+can block an arrival elsewhere.
+
+**What if D1 cannot leave?** A required arrival cannot wait. If the trial
+cannot finish, `ScheduleConflict` triggers a fresh run that reserves the hub
+as soon as transit starts. No partial trial reaches stdout. A spread plan
+that still conflicts loses to the shared plan. An invalid route propagates
+as an error.
 
 ## Explain priority preference
 
@@ -100,11 +132,21 @@ make lint
 make benchmark
 ```
 
-On 2026-11-24, all 67 tests, mandatory/strict lint, and required benchmark targets
-passed. The priority puzzle demonstrates priority hubs, while the focused
+The priority puzzle demonstrates priority hubs, while the focused
 route tests demonstrate equal-cost tie-breaking specifically.
 
 ## Explain the Python constructs
+
+- `__doc__` gives argparse the module description. `metavar` names the
+  argument in help. `math.isfinite` rejects infinity and NaN as delays.
+- A bare `*` in a signature makes following parameters keyword-only.
+  In a call, `*key` expands a pair into two endpoint arguments.
+- The walrus operator in `_run` saves each proposal while checking for
+  delivery, so each drone is asked once per turn.
+- In Dijkstra, infinity means unreached, `previous` reconstructs the route,
+  and a visited hub can be skipped if a stale heap entry appears.
+- [Typing guide](typing-review.md) explains the aliases, named tuple ordering
+  and how `ReplayState.copy()` isolates the next turn.
 
 - `frozenset((a, b))` represents an undirected connection: `{a, b}` and
   `{b, a}` compare equal. It is immutable and hashable, allowing dictionary
@@ -137,6 +179,5 @@ route tests demonstrate equal-cost tie-breaking specifically.
 3. Obtain peer review and confirm evaluation-specific requirements, including
    interpretation of the subject's root-file placement wording.
 
-Further route enumeration, capacity-aware fleet assignment, challenger
-optimization, and a coordinate-based renderer are possible improvements.
+Further route enumeration, capacity-aware fleet assignment, and a coordinate-based renderer are possible improvements.
 The current passing benchmarks do not establish behavior on every unseen map.

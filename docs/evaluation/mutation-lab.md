@@ -110,9 +110,8 @@ consistent is still necessary for valid next-step lookup.
 
 ## MUT-06 — Counting a required arrival twice
 
-**Anchor:** `Simulator._choose_moves`, [simulator.py](../../simulator.py).
-Replace the `if not move.required` guarded addition with an unconditional
-`occupancy[target.name] += 1`.
+**Anchor:** `Simulator._find_conflicts`, [simulator.py](../../simulator.py).
+Replace the `continue` inside `if move.required` with `pass`.
 
 **Witness:** WT-02, capacity one. At the start of arrival turn the pending
 destination already contributes one reservation. Adding another reports two.

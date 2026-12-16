@@ -82,9 +82,8 @@ needed for a three-turn entry cost. An explicit remaining-transit counter or
 arrival time would replace the current fixed two-stage assumption, and replay,
 rendering, link occupancy, and reservation rules would all need review.
 
-**Check:** The entry link is used in turns one AND two. Counting only final
-Connection locations gives 1,0,0, which is not the required usage count 1,1,0.
-Physical occupancy of restricted is 0,1,0. This distinction matters in LC-01.
+**Check:** Link usage is 1,0,0. Arrival frees the link on turn two.
+Physical occupancy of restricted is 0,1,0. Compare these counts in LC-01.
 
 ## WT-03 — Two incoming links still share one destination
 
@@ -92,7 +91,7 @@ Physical occupancy of restricted is 0,1,0. This distinction matters in LC-01.
 `SchedulingEdgeTests.test_competing_restricted_arrivals_reserve_destination`
 in [test_edge_cases.py](../../tests/test_edge_cases.py). D1 takes
 start → a → restricted → end; D2 takes start → b → restricted → end.
-All regular capacities and link capacities are one. Predict six turns and
+All regular capacities and link capacities are one. Predict five turns and
 explain why different entry links do not allow simultaneous restricted entries.
 
 **Answer discussion:**
@@ -101,24 +100,18 @@ explain why different entry links do not allow simultaneous restricted entries.
 | --- | --- | ---: | ---: |
 | 1 | `D1-a D2-b` | 0 | 0 |
 | 2 | `D1-a-restricted` | 0 | 1 |
-| 3 | `D1-restricted` | 1 | 0 |
-| 4 | `D1-end D2-b-restricted` | 0 | 1 |
-| 5 | `D2-restricted` | 1 | 0 |
-| 6 | `D2-end` | 0 | 0 |
+| 3 | `D1-restricted D2-b-restricted` | 1 | 1 |
+| 4 | `D1-end D2-restricted` | 1 | 0 |
+| 5 | `D2-end` | 0 | 0 |
 
-Turn two's conflict is the destination commitment, not a shared link. Both
-proposals would reserve restricted, so D2 loses the equal-progress ID tie.
-On turn three D1's required arrival already owns its slot. D2 still cannot
-reserve another. Turn four is different: D1's accepted departure frees the
-slot, allowing D2 to enter transit in the same turn. No future departure is
-merely assumed; that departure belongs to the accepted set being checked.
+On turn two both drones want the same destination slot on turn three.
+D1 wins the ID tie. On turn three D1 arrives and D2 books a slot for
+turn four. D1 leaves as D2 arrives.
 
-**Easy:** Why does D2 wait? **Medium:** Explain turn three using both physical
-and reserved counts. **Advanced:** Could a less conservative scheduler allow
-D2 to begin transit while restricted is occupied if D1 is expected to leave
-next turn? Discuss guaranteed future departures and cancellation; the current
-scheduler does not make that time-indexed promise. Do not claim every schedule
-rejected by this conservative policy violates the independent validator.
+**Easy:** Why does D2 wait on turn two? **Medium:** Why can the two
+counts in row three both equal one? **Advanced:** Suppose D1 cannot
+leave on turn four. Explain why the simulator must discard the trial
+and reserve space earlier. Try `test_restricted_exit_slower_than_entry`.
 
 ## WT-04 — A swap demonstrates simultaneous capacity
 

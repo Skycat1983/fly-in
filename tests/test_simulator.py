@@ -25,6 +25,18 @@ WIDE_ROUTE_MAP = PROJECT_ROOT / "tests" / "fixtures" / "wide_route.txt"
 class SimulatorTests(unittest.TestCase):
     """Verify movement lines, turn counts, and shared-route scheduling."""
 
+    def test_unrelated_error_does_not_restart_the_trial(self) -> None:
+        """Retry only capacity conflicts during simulation."""
+
+        data = InputParser(ONE_DRONE_MAP).parse()
+        graph = Graph(data)
+        simulator = Simulator(data, graph)
+        route = RouteFinder(graph).find_shortest_path()
+        with patch.object(simulator, "_run", side_effect=ValueError) as run:
+            with self.assertRaises(ValueError):
+                simulator.traverse(route)
+            run.assert_called_once()
+
     def test_one_drone_finishes_in_three_turns(self) -> None:
         """The simulator emits the destination of each move, then stops."""
 

@@ -22,10 +22,6 @@ class ReplayState:
         return ReplayState(self.positions.copy(), self.pending.copy())
 
 
-# ScheduleValidationError reports invalid schedules; ScheduleValidator checks
-# each turn against map rules.
-
-
 class ScheduleValidationError(ValueError):
     """Report a movement line that violates the map or turn rules."""
 

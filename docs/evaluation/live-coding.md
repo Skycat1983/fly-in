@@ -25,7 +25,7 @@ meaning and timing of each count before implementation.
 - Zone usage should mean actual occupants after the turn. If showing reserved
   arrivals too, label them separately rather than calling them physical occupants.
 - Link usage means drones whose accepted movement used that link during the
-  turn, including normal moves, restricted entry, and restricted arrival.
+  turn. Normal moves and restricted entry count. Restricted arrival frees the link.
 - Both directions share one connection capacity. Use canonical link identity.
 - Start/end capacity is unlimited; format it as “unlimited,” not “None” or a
   fabricated numeric maximum. Decide whether turn zero displays zero link use.
@@ -41,7 +41,7 @@ Two reasonable approaches:
 1. Derive metrics while replaying the **chosen** output: preserve previous
    positions, interpret each movement's link, count usage, update final positions,
    then display physical hub occupancy. TerminalRenderer is a natural view,
-   but normal-hop and arrival link usage need explicit reconstruction.
+   but normal-hop link usage need explicit reconstruction.
 2. Record metrics from accepted MoveProposal objects inside simulation, then
    return/store them with each trial's result and present only the chosen trial.
    This uses direct link references but changes planner/result interfaces more.
@@ -53,15 +53,15 @@ both planner trials as if they were one schedule.
 ### The subtle connection-counting mistake
 
 Counting only drones whose **final location** is a Connection misses normal
-one-turn movements and restricted arrivals. For replay, determine the used
+one-turn movements. For replay, determine the used
 link from the turn-start state and token:
 
 - Target is a connection label: entry uses that named link.
-- Previous state is a connection and target is its pending hub: arrival uses
-  the previously occupied link.
+- Previous state is a connection and target is its pending hub: arrival releases
+  the link and consumes no capacity on it.
 - Previous and target states are hubs: use their adjacency link.
 
-Then count one use per accepted movement, regardless of direction. At the end
+Combine both directions for each used link. At the end
 of the turn, count Hub locations for actual occupancy. The simulator's combined
 occupancy-plus-reservation projection is not a physical occupancy display.
 
@@ -86,10 +86,10 @@ start-restricted:
 | Turn | restricted occupants / capacity | start-restricted uses / capacity |
 | --- | --- | --- |
 | 1 | 0/1 | 1/1 |
-| 2 | 1/1 | 1/1 |
+| 2 | 1/1 | 0/1 |
 | 3 | 0/1 | 0/1 |
 
-This catches the tempting error of reporting zero link use on the arrival turn.
+This catches double-counting the crossing on the arrival turn.
 A reversed stored link label and an opposing-direction fixture are good follow-ups.
 
 ### Ten-minute practice budget

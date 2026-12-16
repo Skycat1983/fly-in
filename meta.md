@@ -22,8 +22,7 @@ order. For goals and history, see [progress](docs/progress/README.md).
    Equal-cost routes prefer more priority-hub entries. The search compares
    `(travel_cost, -priority_count)`: smaller time wins first, then more
    priority visits. Predecessor links reconstruct the best route.
-   The finder retries with one
-   connection of that route excluded to collect alternatives. It returns an
+   The finder retries with one connection of that route excluded to collect alternatives. It returns an
    empty candidate list if the end cannot be reached.
 
 ## From route to output
@@ -39,7 +38,7 @@ order. For goals and history, see [progress](docs/progress/README.md).
 7. **One loop iteration schedules one turn, in four steps:**
    1. Each undelivered drone proposes its next move on its assigned route
       without changing state.
-   2. The simulator projects all proposed moves together, allowing departures
+   2. `_choose_moves` asks `_find_conflicts` to project all proposed moves together, allowing departures
       to free hub space in the same turn, including valid swaps. It removes
       conflicting optional moves and recomputes counts until capacities fit.
       Required restricted arrivals are protected; otherwise drones furthest
@@ -69,7 +68,10 @@ For `examples/one_drone_restricted.txt`, the turn lines are
 `D1-start-restricted`, `D1-restricted`, and `D1-goal`. During the first turn,
 the drone's `location` is the connection and its route index still points to
 `start`. Its destination hub is reserved so arrival can happen on the next
-turn.
+turn. Arrival releases the connection immediately. A follower can begin
+crossing on that very turn. If a necessary departure fails, `ScheduleConflict`
+discards the trial and the simulator retries from scratch with earlier
+reservations. A failed spread trial leaves the shared plan available.
 
 **Current boundary:** assignment compares only two plans: everyone on the
 best route, or one round-robin spread. Candidate discovery is limited to

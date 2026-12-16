@@ -11,9 +11,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TypeAlias
 
-# HubKind and ZoneKind describe roles and movement rules; the frozen data
-# classes model parsed map values.
-
 
 class HubKind(str, Enum):
     """Identify whether a hub is the start, a regular hub, or the end."""
@@ -122,4 +119,3 @@ class MapDefinition:
         """Return the start, regular, and end hubs in input order."""
 
         return (self.start_hub, *self.hubs, self.end_hub)
-    # * = like spread operator

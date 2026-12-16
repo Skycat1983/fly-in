@@ -18,15 +18,13 @@ make lint-strict
 make benchmark
 ```
 
-`make benchmark` uses older subject targets. Run the comparison below to answer
-the supplied sheet's separate performance questions. Speed is non-failing in
-that sheet; a missing performance checkbox is not an invalid schedule.
+`make benchmark` applies the v3.1 limits. The following check also compares
+each schedule against the exact optimum.
 
-## Compare against the sheet and independently replay
+## Compare against PDF v3.1 and independently replay
 
 ```sh
 python3 - <<'PY'
-from math import ceil
 from pathlib import Path
 from parse import InputParser
 from graph import Graph
@@ -55,7 +53,7 @@ for name, optimum in optima.items():
     )
     ScheduleValidator(data).validate(lines)
     actual = len(lines)
-    ceiling = ceil(1.25 * optimum)
+    ceiling = optimum * 5 // 4
     all_margin &= actual <= ceiling
     all_exact &= actual == optimum
     print(name, 'valid', 'turns=', actual, 'optimum=', optimum,
@@ -75,9 +73,7 @@ print('Challenger valid, turns=', len(lines),
 PY
 ```
 
-At the audited baseline: required validity passes; all-margin False because
-circular loop is 15 versus 13; all-exact False because loop is 15 versus10 and
-priority puzzle7 versus6; challenger55 versus43.
+Expected results are True for both required checks and 43 turns for the challenger.
 
 ## Explicit high-capacity and default-value probes
 

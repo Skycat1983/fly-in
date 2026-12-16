@@ -37,7 +37,7 @@ results; costs/preferences sort alternatives before slicing.
 ### FLT-M02 — Medium · selection
 **Ask:** Describe both trial schedules, tie handling, and a failed spread result.
 **Listen for:** Shared first candidate and round-robin spread in fresh Simulators;
-choose smaller line count, shared wins tie; caught ValueError in spread returns
+choose smaller line count, shared wins tie; caught ScheduleConflict in spread returns
 shared. No candidates is an error. Shared failure is not hidden by that catch.
 **Probe:** Why must simulations not share mutated Drone objects?
 

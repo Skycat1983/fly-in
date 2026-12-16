@@ -52,9 +52,9 @@ plain name. Discuss contrast/readability limitations, not exact RGB promises.
 ### VIS-A01 — Advanced · live task
 **Ask:** Can we compute connection capacity usage by counting drones whose final
 positions are Connection objects? Give a counterexample.
-**Listen for:** No: normal one-turn traversals end at a Hub, and restricted arrivals
-also finish at a Hub while using a link. Need move events/previous positions or
-accepted proposals for every token; count both directions with canonical identity.
+**Listen for:** Normal one-turn traversals use a link and end at a hub.
+Reconstruct them from the previous position and token. Count new restricted
+entries, skip mandatory arrivals and combine both directions.
 **Probe:** Separate “currently in transit” from “used this link during this turn.”
 
 ### VIS-A02 — Advanced · change design

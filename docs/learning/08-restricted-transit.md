@@ -53,15 +53,11 @@ links. Without a destination reservation, both might enter transit because
 the hub currently looks empty. Next turn, both would be required to arrive.
 At least one rule would have to be broken.
 
-The scheduler therefore treats an in-flight drone as already reserving a
-future destination slot. New restricted entries also consume a slot in the
-projected count. This conservative policy guarantees room for arrivals; it may
-reject some more aggressive arrangements that a future scheduler could prove
-safe with deeper time planning.
-
-The implementation counts a restricted connection on both its entry and
-arrival turns. A capacity-one link therefore cannot start a follower while
-its leader is using that same link to complete arrival.
+The first trial checks the number arriving this turn separately from the
+number booked for next turn. A required arrival frees its link immediately.
+The following drone can start crossing on that turn. If the leader cannot
+leave in time, the simulator discards the failed trial and retries with
+each destination slot held from the start of transit.
 
 ## Connection label order is not travel direction
 
@@ -81,13 +77,12 @@ It does not assume that the second word in every label is the destination.
 With two drones on `start → restricted → goal`, capacity one everywhere except
 start/end, predict the output.
 
-**Check your answer:** five turns:
+**Check your answer:** four turns.
 
 ```text
 D1-start-restricted
-D1-restricted
-D1-goal D2-start-restricted
-D2-restricted
+D1-restricted D2-start-restricted
+D1-goal D2-restricted
 D2-goal
 ```
 

@@ -22,7 +22,7 @@ behavior. Identify unrestricted start/end capacity and why waiting has no token.
 illegal case per movement rule. Include exit status and output streams for
 errors. **First question:** What would a user see for an unreachable end?
 **Deeper:** Which rules can be checked before simulation, and which require
-replaying time? Why do the older benchmark targets not settle the newer sheet?
+replaying time? How does the PDF distinguish validity, margin and exact optimum?
 **Exit exercise:** Explain one requirement, its code boundary, a positive test,
 and a negative test without saying only “the tests pass.” Cards: REQ and CLI.
 

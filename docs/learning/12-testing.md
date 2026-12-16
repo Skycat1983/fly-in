@@ -20,8 +20,8 @@ the schedules. A benchmark is not a substitute for correctness tests.
 
 The suite uses `unittest.TestCase`, assertions such as `assertEqual`, and
 `assertRaisesRegex` for expected failures. `subTest` gives each case in a loop
-its own failure context. A count of 67 tests does not mean only 67 input
-variations; several tests contain multiple subcases.
+its own failure context. Several tests contain multiple subcases, so the suite
+exercises more inputs than the reported test count.
 
 ## Why a second implementation of replay checks helps
 

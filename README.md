@@ -118,8 +118,8 @@ functions handle text formatting and syntax conversion.
    keeps the valid schedule with fewer completion turns and uses the shared
    plan on a tie. A stuck spread trial falls back to the shared route.
 4. **Schedule simultaneous moves.** Every undelivered drone proposes a move.
-   The simulator projects all proposals together, counting departures, arrivals,
-   restricted destination reservations, and shared link usage. It repeatedly
+   `_find_conflicts` projects all proposals together, counting departures, arrivals,
+   restricted destination reservations, and shared link usage. `_choose_moves` repeatedly
    removes a conflicting optional move until capacities fit. Required restricted
    arrivals are protected; otherwise drones further along their route take
    precedence, then lower IDs. Recomputing after removal accounts for a canceled
@@ -132,7 +132,7 @@ functions handle text formatting and syntax conversion.
 Restricted entry occupies a connection on its first turn and arrives on the
 next. Arrival frees the link immediately. The simulator checks current hub
 occupancy and next-turn reservations separately. If a blocked departure makes
-a required arrival impossible, it discards that trial and starts over with
+a required arrival impossible, `ScheduleConflict` triggers a fresh trial with
 destination space reserved from the first turn of each crossing.
 Start and end occupancy are unlimited. A schedule ends when all drones arrive;
 a turn with no possible accepted move reports a stuck schedule.

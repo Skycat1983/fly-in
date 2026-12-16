@@ -1,6 +1,6 @@
 # SCH Simultaneous projection reservations and pruning
 
-Read: Simulator._choose_moves/traverse_routes in [simulator.py](../../../simulator.py),
+Read: Simulator._find_conflicts/_choose_moves/traverse_routes in [simulator.py](../../../simulator.py),
 [learning 09](../../learning/09-scheduling.md), [edge tests](../../../tests/test_edge_cases.py).
 Evaluation links: Occupancy, Connection capacity, Conflict resolution, Edge cases.
 Use explicit turn-start positions and assigned routes for every trace.
@@ -15,18 +15,16 @@ order. Rejected proposals wait without output tokens.
 ### SCH-E02 — Easy · counts
 **Ask:** What is the projected hub-slot count, and how is it different from
 physical occupancy while a drone is in transit?
-**Listen for:** Current Hub occupants plus existing reservations minus accepted
-departures plus new commitments. Pending arrivals reserve destination slots;
-physical occupant is still on Connection. Required arrival replaces a reservation
-rather than consuming a second slot.
+**Listen for:** Count current occupants plus mandatory arrivals minus departures
+plus ordinary arrivals. Check new restricted reservations separately for
+next turn. The fallback holds those slots immediately.
 **Probe:** Are start/end limits handled by setting a very large integer?
 
 ### SCH-E03 — Easy · connection use
 **Ask:** Can two drones traverse one capacity-one connection in opposite directions
 in the same turn?
 **Listen for:** No; capacity is shared across direction. High hub capacities do
-not increase link capacity. Both entering transit and completing arrival count
-as using their restricted link in this implementation.
+not increase link capacity. Entry uses the link. Arrival frees it for a follower.
 **Probe:** What capacity is needed for a simultaneous two-drone swap?
 
 ### SCH-M01 — Medium · worked trace
@@ -72,10 +70,8 @@ alternatives without declaring heuristic behavior incorrect by itself.
 **Probe:** Would maximum moves this turn necessarily minimize all-drone completion time?
 
 ### SCH-A03 — Advanced · change design
-**Ask:** Permit a drone to reserve a restricted destination expected to become
-free next turn, even when currently full. What new reasoning is required?
-**Listen for:** Time-indexed reservations and guaranteed future departures, not
-just optimistic predictions. Handle those departures being canceled and prevent
-mandatory arrival conflict. Current conservative combined count avoids that
-commitment risk. Validator and tests need agreed timing semantics.
+**Ask:** Why can an early reservation retry rescue a failed trial?
+**Listen for:** The first trial allows overlap between occupants and future
+arrivals. A blocked departure can invalidate that choice. `ScheduleConflict`
+discards the trial and the retry reserves destination space at transit entry.
 **Probe:** What counterexample breaks a policy that merely assumes the occupant will leave?

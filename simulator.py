@@ -10,8 +10,9 @@ from graph import Graph
 from parse import Connection, Hub, Location, MapDefinition, ZoneKind
 from routing_types import Route, RoutesByDrone, Schedule
 
-# MoveProposal describes a possible move; Drone tracks one route;
-# Simulator schedules fleet movement.
+
+class ScheduleConflict(ValueError):
+    """Report a trial that cannot finish within the map capacities."""
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,22 @@ class MoveProposal:
     next_route_index: int
     in_transit_to: Hub | None
     required: bool = False
+
+    @property
+    def target_hub(self) -> Hub:
+        """Return the eventual hub even when this move enters transit."""
+
+        if isinstance(self.destination, Hub):
+            return self.destination
+        if self.in_transit_to is None:
+            raise ValueError("A transit move must target a hub")
+        return self.in_transit_to
+
+    @property
+    def link_key(self) -> tuple[str, str]:
+        """Use the stored endpoint order for both directions of travel."""
+
+        return self.connection.source, self.connection.destination
 
     @property
     def output_name(self) -> str:
@@ -68,7 +85,6 @@ class Drone:
         if self.route_index == len(path) - 1:
             return None
 
-        #
         next_index = self.route_index + 1
         destination = self.graph.get_hub(path[next_index])
         connection = self.graph.get_connection(
@@ -105,14 +121,54 @@ class Drone:
 class Simulator:
     """Advance drones through routes one turn at a time."""
 
-    def __init__(self,
-                 map_data: MapDefinition,
-                 graph: Graph) -> None:
+    def __init__(self, map_data: MapDefinition, graph: Graph) -> None:
         """Keep the map, graph, and count of completed turns."""
 
         self.map_data = map_data
         self.graph = graph
         self.turn_counter = 0
+
+    def _find_conflicts(
+        self, accepted: list[MoveProposal], drones: list[Drone],
+        *, pipeline: bool,
+    ) -> tuple[set[str], set[tuple[str, str]]]:
+        """Return overloaded hubs and links for one proposed turn."""
+
+        occupancy: Counter[str] = Counter()
+        for drone in drones:
+            if isinstance(drone.location, Hub):
+                occupancy[drone.location.name] += 1
+            if drone.in_transit_to is not None:
+                occupancy[drone.in_transit_to.name] += 1
+
+        link_use: Counter[tuple[str, str]] = Counter()
+        reservations: Counter[str] = Counter()
+        for move in accepted:
+            target = move.target_hub
+            if isinstance(move.drone.location, Hub):
+                occupancy[move.drone.location.name] -= 1
+            # Required arrivals replace a reservation already counted.
+            if move.required:
+                continue
+            if pipeline and move.in_transit_to is not None:
+                reservations[target.name] += 1
+            else:
+                occupancy[target.name] += 1
+            link_use[move.link_key] += 1
+
+        # Counter union takes the maximum per hub. The two counts
+        # describe different turns, so adding them would double-book space.
+        full_hubs = {
+            name for name, count in (occupancy | reservations).items()
+            if (capacity := self.graph.get_hub(name).metadata.max_drones)
+            is not None and count > capacity
+        }
+        full_links = {
+            key for key, count in link_use.items()
+            if count > self.graph.get_connection(*key)
+            .metadata.max_link_capacity
+        }
+        return full_hubs, full_links
 
     def _choose_moves(
         self, proposals: list[MoveProposal], drones: list[Drone],
@@ -128,7 +184,6 @@ class Simulator:
         removals. Selection is deterministic.
         """
 
-        # ? how is this working?
         accepted = sorted(
             proposals,
             key=lambda move: (
@@ -138,59 +193,24 @@ class Simulator:
             ),
         )
         while accepted:
-            occupancy: Counter[str] = Counter()
-            for drone in drones:
-                if isinstance(drone.location, Hub):
-                    occupancy[drone.location.name] += 1
-                if drone.in_transit_to is not None:
-                    occupancy[drone.in_transit_to.name] += 1
-
-            link_use: Counter[tuple[str, str]] = Counter()
-            reservations: Counter[str] = Counter()
-            targets: dict[int, str] = {}
-            for move in accepted:
-                target = move.in_transit_to
-                if isinstance(move.destination, Hub):
-                    target = move.destination
-                if target is None:
-                    raise ValueError("A move must target a hub or connection")
-                targets[move.drone.drone_id] = target.name
-                if isinstance(move.drone.location, Hub):
-                    occupancy[move.drone.location.name] -= 1
-                # Required arrivals replace a reservation already counted.
-                if move.required:
-                    continue
-                if pipeline and move.in_transit_to is not None:
-                    reservations[target.name] += 1
-                else:
-                    occupancy[target.name] += 1
-                link_use[(move.connection.source,
-                          move.connection.destination)] += 1
-
-            full_hubs = {
-                name for name, count in (occupancy | reservations).items()
-                if (capacity := self.graph.get_hub(name).metadata.max_drones)
-                is not None and count > capacity
-            }
-            full_links = {
-                key for key, count in link_use.items()
-                if count > self.graph.get_connection(*key)
-                .metadata.max_link_capacity
-            }
+            full_hubs, full_links = self._find_conflicts(
+                accepted, drones, pipeline=pipeline
+            )
             if not full_hubs and not full_links:
                 return accepted
 
             for index in range(len(accepted) - 1, -1, -1):
                 move = accepted[index]
-                key = (move.connection.source, move.connection.destination)
                 if not move.required and (
-                    key in full_links
-                    or targets[move.drone.drone_id] in full_hubs
+                    move.link_key in full_links
+                    or move.target_hub.name in full_hubs
                 ):
                     del accepted[index]
                     break
             else:
-                raise ValueError("Required arrivals exceed available capacity")
+                raise ScheduleConflict(
+                    "Required arrivals exceed available capacity"
+                )
 
         return []
 
@@ -202,30 +222,23 @@ class Simulator:
 
         routes_by_drone: RoutesByDrone = {
             drone_id: path
-            # int : candidate _path
             for drone_id in range(1, self.map_data.drone_count + 1)
         }
         return self.traverse_routes(routes_by_drone)
 
     def traverse_routes(
         self, routes_by_drone: RoutesByDrone,
-        # ! returns list of strings, one per turn, sorted by drone id, joined
-        # with space
     ) -> Schedule:
         """Schedule drones using their assigned routes, one line per turn."""
-        # ! validate ids
         expected_ids = set(range(1, self.map_data.drone_count + 1))
         if set(routes_by_drone) != expected_ids:
             raise ValueError("Each drone needs exactly one assigned route")
 
         start_name = self.map_data.start_hub.name
         end_name = self.map_data.end_hub.name
-        # ! validate assigned routes.
         for route in routes_by_drone.values():
-            # validating start and end.
             if not route or route[0] != start_name or route[-1] != end_name:
                 raise ValueError("Each route must run from start to end")
-            # zip takes two sequences, walking in lockstep
             for source, destination in zip(route, route[1:]):
                 try:
                     self.graph.get_connection(source, destination)
@@ -239,7 +252,7 @@ class Simulator:
 
         try:
             return self._run(routes_by_drone, pipeline=True)
-        except ValueError:
+        except ScheduleConflict:
             # A downstream bottleneck may prevent a predicted departure.
             # Discard the trial and reserve space one turn earlier.
             return self._run(routes_by_drone, pipeline=False)
@@ -249,22 +262,17 @@ class Simulator:
     ) -> Schedule:
         """Simulate from scratch with overlapping or early reservations."""
 
-        # ! instantiate drones
         drones = [
             Drone(self.graph, drone_id)
             for drone_id in range(1, self.map_data.drone_count + 1)
         ]
-        # ! init sim state
         self.turn_counter = 0
         turn_lines: Schedule = []
-        # ! collect movement proposals
         while True:
             # 1. Propose moves from the same turn-start state.
             proposals = [
                 move for drone in drones
                 if (
-                    # * walrus operator: assign value to var + eval at same
-                    # time
                     move := drone.propose_move(
                         routes_by_drone[drone.drone_id]
                     )
@@ -278,7 +286,9 @@ class Simulator:
                 proposals, drones, pipeline=pipeline
             )
             if not accepted:
-                raise ValueError("No drone can move; the schedule is stuck")
+                raise ScheduleConflict(
+                    "No drone can move; the schedule is stuck"
+                )
 
             # 3. Apply all accepted moves after the whole turn is decided.
             for move in accepted:

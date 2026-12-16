@@ -109,7 +109,7 @@ mask the targeted failure.
 | Priority means zero time | Priority costs one; preference breaks equal-time ties | Can one extra priority hub justify an extra turn? |
 | Route index alone tells physical location | Pending transit and location are also needed | Where is a drone with index zero and a pending target? |
 | No printed token means delivered | The drone may be waiting | Which stored state distinguishes waiting from delivered? |
-| Link usage means drones ending on links | Normal moves and restricted arrivals also use links | Compute LC-01's first two link counts |
+| Link usage means drones ending on links | Normal moves use links. Restricted arrivals free them | Compute LC-01's first two link counts |
 | Renderer is the scheduler | Renderer replays selected lines | Can changing delay change completion turns? |
 | Green benchmark means every sheet item passes | Old thresholds differ; human demonstrations remain | Explain circular-loop evidence without inventing a grade |
 | A deterministic heuristic is optimal | Reproducible choices need not minimize completion time | Use WT-05 to show a larger feasible move subset |

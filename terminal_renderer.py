@@ -10,8 +10,6 @@ from formatting import parse_movement
 from parse import Hub, HubKind, MapDefinition
 from routing_types import Schedule
 
-# TerminalRenderer replays a schedule for display without making scheduling
-# decisions.
 
 COLORS = {
     "black": 30, "red": 31, "green": 32, "yellow": 33,

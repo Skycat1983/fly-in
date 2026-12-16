@@ -1,5 +1,8 @@
 # Audit against the supplied Fly-in evaluation sheet
 
+> Historical snapshot. For the current PDF v3.1 results see the
+> [benchmark table](../../README.md#verification) and [reproduction steps](reproduce.md).
+
 Reviewed 2026-11-26 against [fly-in-evaluation.md](../../fly-in-evaluation.md).
 Code baseline: `787f9e06acc330e862fa9f4d587878880a8b9189`. The user-supplied
 sheet is included alongside this documentation for remote access. This audit

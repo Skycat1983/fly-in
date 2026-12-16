@@ -139,9 +139,9 @@ make lint-strict
 make benchmark
 ```
 
-The current required-map turn counts are easy 4/4/4, medium 8/15/7, and hard
-13/16/26. The optional challenger takes 55 against a reference of 45. The
-67-test suite includes additional subcases. Report these as observed evidence,
+The current required-map turn counts are easy 4/4/4, medium 8/10/6, and hard
+13/16/26. The optional challenger matches its optimum of 43. The
+test suite includes additional subcases. Report these as observed evidence,
 not a guarantee for every possible map.
 
 ## Final self-assessment

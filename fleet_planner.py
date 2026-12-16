@@ -3,10 +3,7 @@
 from graph import Graph
 from parse import MapDefinition
 from routing_types import Route, RoutesByDrone, Schedule
-from simulator import Simulator
-
-# FleetPlanner compares candidate route assignments and returns the better
-# schedule.
+from simulator import ScheduleConflict, Simulator
 
 
 class FleetPlanner:
@@ -41,7 +38,7 @@ class FleetPlanner:
             spread = Simulator(self.map_data, self.graph).traverse_routes(
                 assigned
             )
-        except ValueError:
+        except ScheduleConflict:
             return shared
 
         return spread if len(spread) < len(shared) else shared

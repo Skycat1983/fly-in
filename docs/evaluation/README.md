@@ -99,12 +99,9 @@ DIJ/DRN/SCH/FLT/PRI, then VAL/CLI/VIS/PERF/DEV. For a mock defense use
 
 ## Important findings before practicing
 
-The supplied sheet differs from the earlier subject targets stored in
-`benchmark.py`. All nine required maps replay validly, but circular loop misses
-the sheet's +25% margin; circular loop and priority puzzle miss exact optimum.
-The challenger misses the sheet's 43-turn bonus. The sheet says speed does not
-cause failure or affect the grade. Never convert these findings into an
-invented numeric evaluation score.
+The [current results](../../README.md#verification) match every PDF v3.1
+optimum. Rehearse the [restricted crossing](../talking-points.md#walk-through-the-hardest-turn)
+before the mock review. The November audit records a previous implementation.
 
 Submission repository/file scope, interpretation of “completely OOP,” your
 spoken explanation, and the live-coding demonstration still require human

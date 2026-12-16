@@ -34,12 +34,10 @@ ScheduleValidator is used by tests/benchmarks, not normal CLI playback.
 **Probe:** Where does the decision to make a drone wait belong?
 
 ### REQ-M02 — Medium · specification comparison
-**Ask:** Why can make benchmark pass while the evaluation's margin checkbox is No?
-**Listen for:** Different tables: legacy circular-loop target 15 versus sheet
-margin 13; actual 15. The command evaluates its own targets. The sheet explicitly
-makes speed non-failing. Avoid claiming the code or test is necessarily broken.
-**Probe:** What other optimum differs from our older notes? Expect challenger 43
-in the sheet versus the older informational reference 45.
+**Ask:** What is the PDF v3.1 limit for Circular Loop?
+**Listen for:** The optimum is 10. A 25% allowance gives 12.5, so 12 is
+the largest whole number of turns allowed. Replay checks validity separately.
+**Probe:** Would a valid 12-turn schedule earn the exact-optimum bonus?
 
 ### REQ-M03 — Medium · mutation
 **Ask:** Suppose we print “Starting simulation” to stdout before every schedule.

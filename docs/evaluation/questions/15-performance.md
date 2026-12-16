@@ -20,11 +20,9 @@ turns, delay changes neither movement legality nor planned makespan.
 **Probe:** What should an optimizer report to avoid confusing these metrics?
 
 ### PERF-E03 — Easy · current results
-**Ask:** Which required map misses the sheet's +25% margin, and is that a stop condition?
-**Listen for:** Circular loop15 versus ceiling13; no, sheet explicitly makes speed
-non-failing and says it does not affect grade. Exact-optimum also misses priority
-puzzle7 versus6. Challenger bonus55 versus43 not met.
-**Probe:** Why does our existing benchmark still print PASS for circular loop?
+**Ask:** Which maps reach the published optima?
+**Listen for:** All nine required maps and the 43-turn challenger.
+**Probe:** Why does passing the 25% threshold alone fail to establish this?
 
 ### PERF-M01 — Medium · search cost
 **Ask:** Explain O((V+E) log V), then account for candidate discovery.
@@ -50,7 +48,7 @@ copying a route per drone.
 **Probe:** What architectural choice would be needed to stream only the selected plan?
 
 ### PERF-A01 — Advanced · experiment design
-**Ask:** Propose a fair experiment to improve circular loop without breaking other maps.
+**Ask:** Propose a fair experiment to reduce planning time for Circular Loop without breaking other maps.
 **Listen for:** Record baseline counts/runtime/validity; vary one candidate or
 assignment policy; replay every result; compare across all required maps;
 include limits and deterministic settings. No changing capacity semantics merely

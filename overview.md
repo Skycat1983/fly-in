@@ -1,21 +1,19 @@
-The project:
+# Fly-in class guide
 
-- turns a text map into typed data 
-- plans routes and drone movements
-- checks the resulting schedule
-- displays it. 
-
-The classes in the main project code divide those responsibilities:
+Follow [the execution walkthrough](meta.md) for a single run or use the
+[talking points](docs/talking-points.md) to rehearse. The CLI parses a map,
+plans a schedule and prints or animates it. Tests and benchmarks also replay
+the schedule independently.
 
 ### Map input
 
-- `InputParser` ([parse/parser.py](/home/helaouta/fly_in/parse/parser.py)) reads a map file, coordinates parsing and validation, and returns a `MapDefinition`.
-- `RecordParser` ([parse/records.py](/home/helaouta/fly_in/parse/records.py)) parses individual lines into typed records, such as a drone count, hub, or connection.
-- `InputFormatError` ([parse/errors.py](/home/helaouta/fly_in/parse/errors.py)) represents errors in the map’s format.
+- `InputParser` ([parse/parser.py](parse/parser.py)) reads a map file, coordinates parsing and validation, and returns a `MapDefinition`.
+- `RecordParser` ([parse/records.py](parse/records.py)) parses individual lines into typed records, such as a drone count, hub, or connection.
+- `InputFormatError` ([parse/errors.py](parse/errors.py)) represents errors in the map’s format.
 
 ### Map data
 
-These immutable types live in [parse/models.py](/home/helaouta/fly_in/parse/models.py):
+These enums and frozen dataclasses live in [parse/models.py](parse/models.py):
 
 - `MapDefinition` holds the complete map: drone count, start and end hubs, regular hubs, and connections.
 - `Hub` describes a named location, its coordinates, and metadata.
@@ -27,17 +25,20 @@ These immutable types live in [parse/models.py](/home/helaouta/fly_in/parse/mode
 
 ### Routing and movement
 
-- `Graph` ([graph.py](/home/helaouta/fly_in/graph.py)) represents connections between hubs for route search.
-- `RouteFinder` ([route_finder.py](/home/helaouta/fly_in/route_finder.py)) finds routes through the map.
-- `FleetPlanner` ([fleet_planner.py](/home/helaouta/fly_in/fleet_planner.py)) plans routes for the drone fleet, accounting for shared map constraints.
-- `Drone` ([simulator.py](/home/helaouta/fly_in/simulator.py)) tracks one drone’s state as it moves.
-- `MoveProposal` ([simulator.py](/home/helaouta/fly_in/simulator.py)) is an immutable description of a proposed move.
-- `Simulator` ([simulator.py](/home/helaouta/fly_in/simulator.py)) advances the drones through turns and produces the movement schedule.
+- `Graph` ([graph.py](graph.py)) represents connections between hubs for route search.
+- `RouteScore` ranks paths by cost and priority. `QueueEntry` adds a hub name to break heap ties.
+- `RouteFinder` ([route_finder.py](route_finder.py)) finds routes through the map.
+- `FleetPlanner` ([fleet_planner.py](fleet_planner.py)) plans routes for the drone fleet, accounting for shared map constraints.
+- `Drone` ([simulator.py](simulator.py)) tracks one drone’s state as it moves.
+- `MoveProposal` ([simulator.py](simulator.py)) is an immutable description of a proposed move.
+- `ScheduleConflict` signals that a trial cannot finish under the capacity rules.
+- `Simulator` ([simulator.py](simulator.py)) advances the drones through turns and produces the movement schedule.
 
 ### Checking and display
 
-- `ScheduleValidator` ([schedule_validator.py](/home/helaouta/fly_in/schedule_validator.py)) replays a schedule against the map rules and raises an error if a move is invalid.
-- `ScheduleValidationError` ([schedule_validator.py](/home/helaouta/fly_in/schedule_validator.py)) represents an invalid schedule.
-- `TerminalRenderer` ([terminal_renderer.py](/home/helaouta/fly_in/terminal_renderer.py)) displays a schedule as a terminal replay; it handles presentation, not route or scheduling decisions.
+- `ReplayState` holds positions and pending arrivals for one turn.
+- `ScheduleValidator` ([schedule_validator.py](schedule_validator.py)) replays a schedule against the map rules and raises an error if a move is invalid.
+- `ScheduleValidationError` ([schedule_validator.py](schedule_validator.py)) represents an invalid schedule.
+- `TerminalRenderer` ([terminal_renderer.py](terminal_renderer.py)) displays a schedule as a terminal replay; it handles presentation, not route or scheduling decisions.
 
 The `*Tests` classes under `tests/` exercise these parts of the project. `TerminalStream` is a test helper that captures terminal output.

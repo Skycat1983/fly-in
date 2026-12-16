@@ -16,11 +16,7 @@ from terminal_renderer import TerminalRenderer
 def main() -> int:
     """Parse a map and print movements or replay a terminal visualization."""
 
-    # ? __doc__
-    # ! the docstring
     parser = argparse.ArgumentParser(description=__doc__)
-    # ? metavar?
-    # ! 'main.py --help'
     parser.add_argument("map", type=Path, metavar="PATH_TO_MAP_FILE")
     parser.add_argument("--visualize", action="store_true",
                         help="replay drone positions in the terminal")
@@ -28,8 +24,6 @@ def main() -> int:
                         help="seconds between visual frames (default: 0.3)")
     try:
         args = parser.parse_args()
-        # ? isfinite?
-        # ! floats can be infinite
         if not math.isfinite(args.delay) or args.delay < 0:
             parser.error("--delay must be a finite, non-negative number")
     except SystemExit as error:
@@ -38,18 +32,15 @@ def main() -> int:
     path = args.map
 
     try:
-        # * parse the map
         map_data = InputParser(path).parse()
     except (OSError, UnicodeError, InputFormatError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    # * build an efficient look up model (nested dictionary)
     graph = Graph(map_data)
     route_finder = RouteFinder(graph)
 
     try:
-        # how to distribute drones
         candidates = route_finder.find_candidate_paths()
         turn_lines = FleetPlanner(map_data, graph).choose_schedule(candidates)
     except ValueError as error:
