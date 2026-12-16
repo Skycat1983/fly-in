@@ -7,7 +7,11 @@ from dataclasses import dataclass
 
 from formatting import format_movement
 from graph import Graph
-from parse import Connection, Hub, MapDefinition, ZoneKind
+from parse import Connection, Hub, Location, MapDefinition, ZoneKind
+from routing_types import Route, RoutesByDrone, Schedule
+
+# MoveProposal describes a possible move; Drone tracks one route;
+# Simulator schedules fleet movement.
 
 
 @dataclass(frozen=True)
@@ -15,7 +19,7 @@ class MoveProposal:
     """Describe one possible move without changing drone state."""
 
     drone: Drone
-    destination: Hub | Connection
+    destination: Location
     connection: Connection
     next_route_index: int
     in_transit_to: Hub | None
@@ -38,7 +42,7 @@ class Drone:
 
         self.graph = graph
         self.drone_id: int = drone_id
-        self.location: Hub | Connection = graph.map_data.start_hub
+        self.location: Location = graph.map_data.start_hub
         self.route_index: int = 0
         self.in_transit_to: Hub | None = None
 
@@ -47,7 +51,7 @@ class Drone:
 
         return self.drone_id
 
-    def propose_move(self, path: list[str]) -> MoveProposal | None:
+    def propose_move(self, path: Route) -> MoveProposal | None:
         """Describe the next move, or None after delivery."""
 
         if not path:
@@ -64,6 +68,7 @@ class Drone:
         if self.route_index == len(path) - 1:
             return None
 
+        #
         next_index = self.route_index + 1
         destination = self.graph.get_hub(path[next_index])
         connection = self.graph.get_connection(
@@ -87,7 +92,7 @@ class Drone:
         self.route_index = move.next_route_index
         self.in_transit_to = move.in_transit_to
 
-    def move_one_turn(self, path: list[str]) -> str | None:
+    def move_one_turn(self, path: Route) -> str | None:
         """Advance this drone alone by one turn, returning its new location."""
 
         move = self.propose_move(path)
@@ -111,6 +116,7 @@ class Simulator:
 
     def _choose_moves(
         self, proposals: list[MoveProposal], drones: list[Drone],
+        *, pipeline: bool,
     ) -> list[MoveProposal]:
         """Prune conflicting proposals using simultaneous projected counts.
 
@@ -119,9 +125,10 @@ class Simulator:
         removing a departure may consume space needed by another arrival.
         Required restricted arrivals are never removed. At most one move is
         removed per pass, so this terminates after at most len(proposals)
-        removals. Selection is deterministic but not globally optimal.
+        removals. Selection is deterministic.
         """
 
+        # ? how is this working?
         accepted = sorted(
             proposals,
             key=lambda move: (
@@ -139,6 +146,7 @@ class Simulator:
                     occupancy[drone.in_transit_to.name] += 1
 
             link_use: Counter[tuple[str, str]] = Counter()
+            reservations: Counter[str] = Counter()
             targets: dict[int, str] = {}
             for move in accepted:
                 target = move.in_transit_to
@@ -150,13 +158,17 @@ class Simulator:
                 if isinstance(move.drone.location, Hub):
                     occupancy[move.drone.location.name] -= 1
                 # Required arrivals replace a reservation already counted.
-                if not move.required:
+                if move.required:
+                    continue
+                if pipeline and move.in_transit_to is not None:
+                    reservations[target.name] += 1
+                else:
                     occupancy[target.name] += 1
                 link_use[(move.connection.source,
                           move.connection.destination)] += 1
 
             full_hubs = {
-                name for name, count in occupancy.items()
+                name for name, count in (occupancy | reservations).items()
                 if (capacity := self.graph.get_hub(name).metadata.max_drones)
                 is not None and count > capacity
             }
@@ -182,32 +194,38 @@ class Simulator:
 
         return []
 
-    def traverse(self, path: list[str]) -> list[str]:
+    def traverse(self, path: Route) -> Schedule:
         """Assign one route to every drone and schedule their turns."""
 
         if not path:
             raise ValueError("No route reaches the end hub")
 
-        routes_by_drone = {
+        routes_by_drone: RoutesByDrone = {
             drone_id: path
+            # int : candidate _path
             for drone_id in range(1, self.map_data.drone_count + 1)
         }
         return self.traverse_routes(routes_by_drone)
 
     def traverse_routes(
-        self, routes_by_drone: dict[int, list[str]],
-    ) -> list[str]:
+        self, routes_by_drone: RoutesByDrone,
+        # ! returns list of strings, one per turn, sorted by drone id, joined
+        # with space
+    ) -> Schedule:
         """Schedule drones using their assigned routes, one line per turn."""
-
+        # ! validate ids
         expected_ids = set(range(1, self.map_data.drone_count + 1))
         if set(routes_by_drone) != expected_ids:
             raise ValueError("Each drone needs exactly one assigned route")
 
         start_name = self.map_data.start_hub.name
         end_name = self.map_data.end_hub.name
+        # ! validate assigned routes.
         for route in routes_by_drone.values():
+            # validating start and end.
             if not route or route[0] != start_name or route[-1] != end_name:
                 raise ValueError("Each route must run from start to end")
+            # zip takes two sequences, walking in lockstep
             for source, destination in zip(route, route[1:]):
                 try:
                     self.graph.get_connection(source, destination)
@@ -219,17 +237,34 @@ class Simulator:
                 if hub.metadata.zone is ZoneKind.BLOCKED:
                     raise ValueError("A route cannot enter a blocked hub")
 
+        try:
+            return self._run(routes_by_drone, pipeline=True)
+        except ValueError:
+            # A downstream bottleneck may prevent a predicted departure.
+            # Discard the trial and reserve space one turn earlier.
+            return self._run(routes_by_drone, pipeline=False)
+
+    def _run(
+        self, routes_by_drone: RoutesByDrone, *, pipeline: bool,
+    ) -> Schedule:
+        """Simulate from scratch with overlapping or early reservations."""
+
+        # ! instantiate drones
         drones = [
             Drone(self.graph, drone_id)
             for drone_id in range(1, self.map_data.drone_count + 1)
         ]
+        # ! init sim state
         self.turn_counter = 0
-        turn_lines: list[str] = []
+        turn_lines: Schedule = []
+        # ! collect movement proposals
         while True:
             # 1. Propose moves from the same turn-start state.
             proposals = [
                 move for drone in drones
                 if (
+                    # * walrus operator: assign value to var + eval at same
+                    # time
                     move := drone.propose_move(
                         routes_by_drone[drone.drone_id]
                     )
@@ -239,7 +274,9 @@ class Simulator:
                 break
 
             # 2. Check capacity, including space reserved for transit arrival.
-            accepted = self._choose_moves(proposals, drones)
+            accepted = self._choose_moves(
+                proposals, drones, pipeline=pipeline
+            )
             if not accepted:
                 raise ValueError("No drone can move; the schedule is stuck")
 

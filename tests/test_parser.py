@@ -28,7 +28,8 @@ class InputParserTests(unittest.TestCase):
     def test_every_bundled_map_parses(self) -> None:
         """All example maps should remain valid after internal refactors."""
 
-        paths = sorted(MAP_ROOT.rglob("*.txt"))
+        paths = sorted(p for p in MAP_ROOT.rglob("*.txt")
+                       if p.parent.name != "broken")
         self.assertEqual(len(paths), 10)
 
         for path in paths:

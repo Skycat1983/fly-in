@@ -14,7 +14,10 @@ from .models import (
     MapDefinition,
 )
 from .records import RecordParser
-from .validation import validate_map
+from .validation import LocatedConnection, LocatedHub, validate_map
+
+# InputParser reads map files, assembles their records, and validates the
+# complete map.
 
 
 class InputParser:
@@ -30,7 +33,6 @@ class InputParser:
         self.path = path
         self._record_parser = RecordParser()
 
-# ? what is Iterator? a function with different return each call?
     def _read_lines(self) -> Iterator[tuple[int, str]]:
         """Yield meaningful source lines with their one-based line numbers.
 
@@ -75,9 +77,10 @@ class InputParser:
 
         # Line numbers accompany records only until validation has produced
         # useful source-aware errors; they are not part of MapDefinition.
-        located_hubs: list[tuple[int, Hub]] = []
-        located_connections: list[tuple[int, Connection]] = []
+        located_hubs: list[LocatedHub] = []
+        located_connections: list[LocatedConnection] = []
 
+        line_number = 0
         for record_index, (line_number, line) in enumerate(
             self._read_lines()
         ):
@@ -88,6 +91,7 @@ class InputParser:
                     f"Line {line_number}: the first record must be nb_drones"
                 )
 
+# assembling the map. switch statement in JS
             match record:
                 case DroneCount():
                     if drone_count is not None:
@@ -120,14 +124,15 @@ class InputParser:
                     connections.append(record)
                     located_connections.append((line_number, record))
 
+        eof = f"EOF after line {line_number}" if line_number else "Line 1 EOF"
         if drone_count is None:
-            raise InputFormatError("Missing nb_drones record")
+            raise InputFormatError(f"{eof}: Missing nb_drones record")
 
         if start_hub is None:
-            raise InputFormatError("Missing start_hub record")
+            raise InputFormatError(f"{eof}: Missing start_hub record")
 
         if end_hub is None:
-            raise InputFormatError("Missing end_hub record")
+            raise InputFormatError(f"{eof}: Missing end_hub record")
 
         result = MapDefinition(
             drone_count=drone_count.count,

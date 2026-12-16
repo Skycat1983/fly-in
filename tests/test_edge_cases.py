@@ -11,6 +11,7 @@ from fleet_planner import FleetPlanner
 from graph import Graph
 from main import main
 from parse import InputFormatError, InputParser, MapDefinition
+from routing_types import RoutesByDrone, Schedule
 from schedule_validator import ScheduleValidator
 from simulator import Simulator
 
@@ -171,8 +172,8 @@ connection: b-end
         self.assertEqual(len(lines), 4)
 
     def schedule(
-        self, text: str, routes: dict[int, list[str]],
-    ) -> list[str]:
+        self, text: str, routes: RoutesByDrone,
+    ) -> Schedule:
         """Schedule assigned routes and independently replay their output."""
 
         data = parse_text(text)
@@ -244,6 +245,21 @@ connection: restricted-end
             1: ["start", "a", "restricted", "end"],
             2: ["start", "b", "restricted", "end"],
         })
-        self.assertEqual(len(lines), 6)
+        self.assertEqual(len(lines), 5)
         self.assertEqual(lines[1], "D1-a-restricted")
-        self.assertIn("D2-b-restricted", lines[3])
+        self.assertIn("D2-b-restricted", lines[2])
+
+    def test_restricted_exit_slower_than_entry(self) -> None:
+        """Retry safely if two arrivals need a single departure slot."""
+
+        text = """nb_drones: 4
+start_hub: start 0 0
+hub: gate 1 0 [zone=restricted max_drones=2]
+end_hub: end 2 0
+connection: start-gate [max_link_capacity=2]
+connection: gate-end
+"""
+        lines = self.schedule(text, {
+            i: ["start", "gate", "end"] for i in range(1, 5)
+        })
+        self.assertEqual(lines[1], "D1-gate D2-gate")

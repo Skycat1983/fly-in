@@ -8,7 +8,10 @@ from typing import TextIO
 
 from formatting import parse_movement
 from parse import Hub, HubKind, MapDefinition
+from routing_types import Schedule
 
+# TerminalRenderer replays a schedule for display without making scheduling
+# decisions.
 
 COLORS = {
     "black": 30, "red": 31, "green": 32, "yellow": 33,
@@ -100,7 +103,7 @@ class TerminalRenderer:
         lines.extend(["", "In transit: " + ("; ".join(transit) or "—")])
         return "\n".join(lines)
 
-    def play(self, turn_lines: list[str], delay: float = 0.3) -> None:
+    def play(self, turn_lines: Schedule, delay: float = 0.3) -> None:
         """Show the initial state and each scheduled turn.
 
         Interactive terminals redraw in place. Redirected output and dumb

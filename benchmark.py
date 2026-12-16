@@ -10,18 +10,19 @@ from schedule_validator import ScheduleValidator
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-REQUIRED_TARGETS = {
-    "easy/01_linear_path.txt": 6,
-    "easy/02_simple_fork.txt": 8,
-    "easy/03_basic_capacity.txt": 6,
-    "medium/01_dead_end_trap.txt": 12,
-    "medium/02_circular_loop.txt": 15,
-    "medium/03_priority_puzzle.txt": 12,
-    "hard/01_maze_nightmare.txt": 30,
-    "hard/02_capacity_hell.txt": 35,
-    "hard/03_ultimate_challenge.txt": 45,
+OPTIMA = {
+    "easy/01_linear_path.txt": 4,
+    "easy/02_simple_fork.txt": 4,
+    "easy/03_basic_capacity.txt": 4,
+    "medium/01_dead_end_trap.txt": 8,
+    "medium/02_circular_loop.txt": 10,
+    "medium/03_priority_puzzle.txt": 6,
+    "hard/01_maze_nightmare.txt": 13,
+    "hard/02_capacity_hell.txt": 16,
+    "hard/03_ultimate_challenge.txt": 26,
 }
-OPTIONAL_REFERENCES = {"challenger/01_the_impossible_dream.txt": 45}
+REQUIRED_TARGETS = {name: turns * 5 // 4 for name, turns in OPTIMA.items()}
+OPTIONAL_REFERENCES = {"challenger/01_the_impossible_dream.txt": 43}
 
 
 def main() -> int:

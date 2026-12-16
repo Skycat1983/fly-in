@@ -2,6 +2,11 @@
 - why does fund_candidate_paths have a max_paths value?
 - what does 'zip' do?
 - what is '...' in the alternatives dict?
+- what is debug in make? what about tests and benchmark?
+
+- data structures algorithmic complexity. big o notation. hash tables. 
+
+how does the work grow as the input grows? 
 
 Additional review topics from the code comments:
 
@@ -15,3 +20,13 @@ max_paths; [graphs](docs/learning/05-graphs.md) for nodes and edges;
 [Dijkstra](docs/learning/06-dijkstra.md) for the heap; and
 [complexity](docs/learning/15-complexity.md) for Big O.
 The [learning index](docs/learning/README.md) gives the full reading order.
+
+
+
+----
+output is turn by turn schedule
+
+why this algorithm?
+
+
+debug

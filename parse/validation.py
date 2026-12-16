@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TypeAlias
 
 from .errors import InputFormatError
 from .models import Connection, Hub, HubKind, MapDefinition
 
-LocatedHub = tuple[int, Hub]
-LocatedConnection = tuple[int, Connection]
+LocatedHub: TypeAlias = tuple[int, Hub]
+LocatedConnection: TypeAlias = tuple[int, Connection]
 
 
 def validate_map(
     map_data: MapDefinition,
+    # * = every param after = keyword only
     *,
     located_hubs: Sequence[LocatedHub],
     located_connections: Sequence[LocatedConnection],
@@ -62,7 +64,7 @@ def validate_map(
             raise InputFormatError(
                 f"Line {line_number}: max_drones must be greater than zero"
             )
-
+# ! inefficient. not necessary data structure
     known_hub_names = set(hub_lines_by_name)
     connection_lines_by_endpoints: dict[frozenset[str], int] = {}
 
@@ -95,7 +97,7 @@ def validate_map(
                 f"{connection.destination!r} must be defined before "
                 f"the connection"
             )
-
+# discards positional info of the set. (a, b) = (b, a)
         endpoints = frozenset(
             (connection.source, connection.destination)
         )

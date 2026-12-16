@@ -20,6 +20,8 @@ class ScheduleValidatorTests(unittest.TestCase):
         """Replay all ten bundled map schedules against their input rules."""
 
         for path in sorted((PROJECT_ROOT / "maps").glob("*/*.txt")):
+            if path.parent.name == "broken":
+                continue
             with self.subTest(map=path.name):
                 map_data = InputParser(path).parse()
                 graph = Graph(map_data)

@@ -4,12 +4,17 @@ from typing import TypeAlias
 
 from parse import Connection, Hub, MapDefinition
 
+# Graph indexes map hubs and connections for fast neighbor lookups.
 
 HubsByName: TypeAlias = dict[str, Hub]
 ConnectionsByNeighbor: TypeAlias = dict[str, Connection]
+# bi directional lookup
 AdjacencyByName: TypeAlias = dict[str, ConnectionsByNeighbor]
+# adjacency
 
 
+# ! optimised for the questions most often asked
+# * we have a hub, we need neighbours and distances
 class Graph:
     """Provide efficient hub, neighbor, and connection lookups for a map."""
 

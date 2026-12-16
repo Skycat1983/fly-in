@@ -2,7 +2,11 @@
 
 from graph import Graph
 from parse import MapDefinition
+from routing_types import Route, RoutesByDrone, Schedule
 from simulator import Simulator
+
+# FleetPlanner compares candidate route assignments and returns the better
+# schedule.
 
 
 class FleetPlanner:
@@ -14,7 +18,7 @@ class FleetPlanner:
         self.map_data = map_data
         self.graph = graph
 
-    def choose_schedule(self, candidates: list[list[str]]) -> list[str]:
+    def choose_schedule(self, candidates: list[Route]) -> Schedule:
         """Return the valid trial with fewer completion turns.
 
         The shared plan gives every drone the first candidate. The spread
@@ -29,7 +33,7 @@ class FleetPlanner:
         if len(candidates) == 1:
             return shared
 
-        assigned = {
+        assigned: RoutesByDrone = {
             drone_id: candidates[(drone_id - 1) % len(candidates)]
             for drone_id in range(1, self.map_data.drone_count + 1)
         }

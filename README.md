@@ -7,13 +7,12 @@
 Fly-in routes a fleet of drones from a start hub to an end hub through a
 bidirectional network. It seeks short completion times while respecting hub
 capacity, connection capacity, blocked zones, and two-turn restricted travel.
-It prints a schedule or replays it as a colored terminal visualization.
+It prints a schedule or replays it as a coloured terminal visualization.
 
 The implementation uses Python's standard library for execution and tests.
 Graph indexing, route search, and scheduling are implemented locally without
-external graph libraries. All nine supplied required maps meet the older subject
-reference turn targets. The optional challenger completes in 55 turns; its reference is
-45. These results do not prove globally optimal schedules on arbitrary maps.
+external graph libraries. All nine required maps and the optional challenger
+match the optima in Fly-in v3.1.
 
 Start with the [learning guide](docs/learning/README.md) for a step-by-step
 explanation of the project and its Python concepts. For interactive practice,
@@ -131,8 +130,10 @@ functions handle text formatting and syntax conversion.
    displays the schedule; it does not decide moves or enforce scheduling rules.
 
 Restricted entry occupies a connection on its first turn and arrives on the
-next. The scheduler reserves destination capacity so the drone cannot be held
-in transit. Connection capacity is counted on both transit and arrival turns.
+next. Arrival frees the link immediately. The simulator checks current hub
+occupancy and next-turn reservations separately. If a blocked departure makes
+a required arrival impossible, it discards that trial and starts over with
+destination space reserved from the first turn of each crossing.
 Start and end occupancy are unlimited. A schedule ends when all drones arrive;
 a turn with no possible accepted move reports a stuck schedule.
 
@@ -184,21 +185,17 @@ output to inspect every row.
 
 The suite covers parsing errors, CLI failures, priority ties, simultaneous
 moves, opposing traffic, restricted reservations, independent schedule replay,
-benchmark exit statuses, and terminal playback. See the [review checkpoint](docs/progress/2026-11-24-submission-review.md) for the latest results.
+benchmark exit statuses, and terminal playback.
 
-| Map group in filename order | Turns | Targets |
-| --- | --- | --- |
-| Easy | 4 / 4 / 4 | ≤6 / ≤8 / ≤6 |
-| Medium | 8 / 15 / 7 | ≤12 / ≤15 / ≤12 |
-| Hard | 13 / 16 / 26 | ≤30 / ≤35 / ≤45 |
-| Optional challenger | 55 | 45 reference |
+| Map group in filename order | Turns | PDF optimum | Maximum required |
+| --- | --- | --- | --- |
+| Easy | 4 / 4 / 4 | 4 / 4 / 4 | 5 / 5 / 5 |
+| Medium | 8 / 10 / 6 | 8 / 10 / 6 | 10 / 12 / 7 |
+| Hard | 13 / 16 / 26 | 13 / 16 / 26 | 16 / 20 / 32 |
+| Optional challenger | 43 | 43 | Optional |
 
-The supplied [evaluation sheet](fly-in-evaluation.md) uses a different optimum
-and margin table: circular loop currently misses its +25% margin, circular loop
-and priority puzzle miss exact optimum, and challenger misses its 43-turn bonus.
-The sheet explicitly makes speed non-failing. See the
-[evaluation audit](docs/evaluation/audit.md) for evidence and human review items.
-The table above and `make benchmark` retain the earlier subject targets.
+Section VII.6 allows up to 125% of each required optimum, rounded down
+to whole turns. Earlier evaluation notes use superseded targets.
 
 `make benchmark` exits unsuccessfully if a schedule is invalid, an input fails,
 or a required map exceeds its target. Exceeding the optional reference alone
@@ -206,7 +203,7 @@ is not a failure. Evaluation may use unfamiliar maps.
 
 ## Resources
 
-- The 42 Fly-in subject, version 1.6, defines movement, input, output, and
+- The 42 Fly-in subject, version 3.1, defines movement, input, output, and
   submission requirements. Its local PDF is excluded from Git.
 - [Python heapq documentation](https://docs.python.org/3/library/heapq.html)
   explains the min-heap used by route search.

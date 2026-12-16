@@ -21,7 +21,11 @@ from .models import (
     Position,
     ZoneKind,
 )
-from .syntax import parse_integer, parse_optional_integer, split_metadata
+from .syntax import (
+    RawMetadata, parse_integer, parse_optional_integer, split_metadata,
+)
+
+# RecordParser converts one cleaned map line into a typed record.
 
 ParsedRecord: TypeAlias = DroneCount | Hub | Connection
 RecordFunction: TypeAlias = Callable[[int, str], ParsedRecord]
@@ -32,7 +36,7 @@ class RecordParser:
 
     def __init__(self) -> None:
         """Create the record-type dispatch table used by ``parse``."""
-
+# dispatch table matches generic input values to functions more eloquently
         self._record_parsers: dict[str, RecordFunction] = {
             "nb_drones": self._parse_drone_count,
             "start_hub": self._parse_start_hub,
@@ -199,7 +203,7 @@ class RecordParser:
     def _parse_hub_metadata(
         self,
         line_number: int,
-        raw_metadata: dict[str, str],
+        raw_metadata: RawMetadata,
         *,
         kind: HubKind,
     ) -> HubMetadata:
@@ -305,7 +309,7 @@ class RecordParser:
     def _parse_connection_metadata(
         self,
         line_number: int,
-        raw_metadata: dict[str, str],
+        raw_metadata: RawMetadata,
     ) -> ConnectionMetadata:
         """Convert untyped connection metadata into typed metadata.
 

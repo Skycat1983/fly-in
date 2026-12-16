@@ -9,6 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import TypeAlias
+
+# HubKind and ZoneKind describe roles and movement rules; the frozen data
+# classes model parsed map values.
 
 
 class HubKind(str, Enum):
@@ -96,6 +100,9 @@ class Connection:
     )
 
 
+Location: TypeAlias = Hub | Connection
+
+
 @dataclass(frozen=True)
 class MapDefinition:
     """Complete, validated representation of one drone map file.
@@ -115,3 +122,4 @@ class MapDefinition:
         """Return the start, regular, and end hubs in input order."""
 
         return (self.start_hub, *self.hubs, self.end_hub)
+    # * = like spread operator

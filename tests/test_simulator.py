@@ -150,8 +150,8 @@ class SimulatorTests(unittest.TestCase):
         )
         self.assertEqual(simulator.turn_counter, 3)
 
-    def test_restricted_arrival_reserves_hub_and_link(self) -> None:
-        """A follower waits while the leader must arrive from transit."""
+    def test_restricted_arrival_releases_link(self) -> None:
+        """A follower starts crossing on the leader’s arrival turn."""
 
         map_data = replace(InputParser(RESTRICTED_MAP).parse(), drone_count=2)
         graph = Graph(map_data)
@@ -162,13 +162,12 @@ class SimulatorTests(unittest.TestCase):
             simulator.traverse(route),
             [
                 "D1-start-restricted",
-                "D1-restricted",
-                "D1-goal D2-start-restricted",
-                "D2-restricted",
+                "D1-restricted D2-start-restricted",
+                "D1-goal D2-restricted",
                 "D2-goal",
             ],
         )
-        self.assertEqual(simulator.turn_counter, 5)
+        self.assertEqual(simulator.turn_counter, 4)
 
 
 if __name__ == "__main__":

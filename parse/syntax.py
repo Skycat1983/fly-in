@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from typing import TypeAlias
+
 from .errors import InputFormatError
+
+RawMetadata: TypeAlias = dict[str, str]
 
 
 def parse_integer(
@@ -35,7 +39,7 @@ def parse_integer(
 
 
 def parse_optional_integer(
-    values: dict[str, str],
+    values: RawMetadata,
     key: str,
     *,
     line_number: int,
@@ -71,7 +75,7 @@ def split_metadata(
     text: str,
     *,
     line_number: int,
-) -> tuple[str, dict[str, str]]:
+) -> tuple[str, RawMetadata]:
     """Separate a record body from its optional bracketed metadata.
 
     For example, ``"alpha 4 1 [color=purple max_drones=3]"`` becomes
@@ -137,7 +141,7 @@ def split_metadata(
             f"Line {line_number}: missing data before metadata"
         )
 
-    metadata: dict[str, str] = {}
+    metadata: RawMetadata = {}
 
     for item in metadata_text.split():
         key, separator, value = item.partition("=")

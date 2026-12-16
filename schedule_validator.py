@@ -1,10 +1,29 @@
 """Replay movement lines against map rules without using the simulator."""
 
 from collections import Counter
+from dataclasses import dataclass
 
 from formatting import parse_movement
 
-from parse import Connection, Hub, HubKind, MapDefinition, ZoneKind
+from parse import Connection, Hub, HubKind, Location, MapDefinition, ZoneKind
+from routing_types import Schedule
+
+
+@dataclass
+class ReplayState:
+    """Track drone locations and mandatory arrivals for one turn."""
+
+    positions: dict[int, Location]
+    pending: dict[int, Hub]
+
+    def copy(self) -> "ReplayState":
+        """Copy both lookups so proposed moves leave the start state intact."""
+
+        return ReplayState(self.positions.copy(), self.pending.copy())
+
+
+# ScheduleValidationError reports invalid schedules; ScheduleValidator checks
+# each turn against map rules.
 
 
 class ScheduleValidationError(ValueError):
@@ -53,16 +72,14 @@ class ScheduleValidator:
         drone_id: int,
         target: str,
         turn: int,
-        positions: dict[int, Hub | Connection],
-        pending: dict[int, Hub],
-        next_positions: dict[int, Hub | Connection],
-        next_pending: dict[int, Hub],
+        state: ReplayState,
+        projected: ReplayState,
     ) -> Connection:
         """Record one output move and return the connection it uses."""
 
-        current = positions[drone_id]
-        if drone_id in pending:
-            pending_destination = pending[drone_id]
+        current = state.positions[drone_id]
+        if drone_id in state.pending:
+            pending_destination = state.pending[drone_id]
             if (
                 target != pending_destination.name
                 or not isinstance(current, Connection)
@@ -71,8 +88,8 @@ class ScheduleValidator:
                     f"Turn {turn}: D{drone_id} must arrive at "
                     f"{pending_destination.name}"
                 )
-            next_positions[drone_id] = pending_destination
-            del next_pending[drone_id]
+            projected.positions[drone_id] = pending_destination
+            del projected.pending[drone_id]
             return current
 
         if not isinstance(current, Hub) or current.kind is HubKind.END:
@@ -91,7 +108,7 @@ class ScheduleValidator:
                 raise ScheduleValidationError(
                     f"Turn {turn}: D{drone_id} skipped restricted transit"
                 )
-            next_positions[drone_id] = destination
+            projected.positions[drone_id] = destination
             return link
 
         transit_link = self.links_by_label.get(target)
@@ -114,30 +131,31 @@ class ScheduleValidator:
             raise ScheduleValidationError(
                 f"Turn {turn}: D{drone_id} used transit for a normal hub"
             )
-        next_positions[drone_id] = transit_link
-        next_pending[drone_id] = destination
+        projected.positions[drone_id] = transit_link
+        projected.pending[drone_id] = destination
         return transit_link
 
-    def validate(self, turn_lines: list[str]) -> None:
+    def validate(self, turn_lines: Schedule) -> None:
         """Raise on an invalid turn; return when every drone is delivered."""
 
-        positions: dict[int, Hub | Connection] = {
-            drone_id: self.map_data.start_hub
-            for drone_id in range(1, self.map_data.drone_count + 1)
-        }
-        pending: dict[int, Hub] = {}
+        state = ReplayState(
+            positions={
+                drone_id: self.map_data.start_hub
+                for drone_id in range(1, self.map_data.drone_count + 1)
+            },
+            pending={},
+        )
 
         for turn, line in enumerate(turn_lines, start=1):
             if all(
                 position == self.map_data.end_hub
-                for position in positions.values()
+                for position in state.positions.values()
             ):
                 raise ScheduleValidationError(
                     f"Turn {turn}: output continues after delivery"
                 )
 
-            next_positions = positions.copy()
-            next_pending = pending.copy()
+            projected = state.copy()
             seen: set[int] = set()
             link_use: Counter[tuple[str, str]] = Counter()
 
@@ -149,9 +167,10 @@ class ScheduleValidator:
                     )
                 seen.add(drone_id)
                 link = self._replay_move(
-                    drone_id, target, turn, positions, pending,
-                    next_positions, next_pending,
+                    drone_id, target, turn, state, projected,
                 )
+                if drone_id in state.pending:
+                    continue  # Arrival releases the link this turn.
                 key = (link.source, link.destination)
                 link_use[key] += 1
                 if link_use[key] > link.metadata.max_link_capacity:
@@ -161,7 +180,7 @@ class ScheduleValidator:
                         "exceeds capacity"
                     )
 
-            for drone_id in pending:
+            for drone_id in state.pending:
                 if drone_id not in seen:
                     raise ScheduleValidationError(
                         f"Turn {turn}: D{drone_id} waited in transit"
@@ -169,7 +188,7 @@ class ScheduleValidator:
 
             hub_use = Counter(
                 location.name
-                for location in next_positions.values()
+                for location in projected.positions.values()
                 if isinstance(location, Hub)
             )
             for hub in self.hubs.values():
@@ -181,7 +200,7 @@ class ScheduleValidator:
                         )
 
             future_arrivals = Counter(
-                hub.name for hub in next_pending.values()
+                hub.name for hub in projected.pending.values()
             )
             for hub in self.hubs.values():
                 capacity = hub.metadata.max_drones
@@ -192,12 +211,11 @@ class ScheduleValidator:
                             f"for {hub.name}"
                         )
 
-            positions = next_positions
-            pending = next_pending
+            state = projected
 
         if any(
             position != self.map_data.end_hub
-            for position in positions.values()
+            for position in state.positions.values()
         ):
             raise ScheduleValidationError(
                 "Not every drone reached the end hub"
