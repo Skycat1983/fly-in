@@ -14,6 +14,8 @@ Graph indexing, route search, and scheduling are implemented locally without
 external graph libraries. All nine required maps and the optional challenger
 match the optima in Fly-in v3.1.
 
+Follow [one complete run](WALKTHROUGH.md) for a voice-mode revision session from parsing to final delivery.
+
 Start with the [learning guide](docs/learning/README.md) for a step-by-step
 explanation of the project and its Python concepts. For interactive practice,
 use the [voice examiner pack](docs/evaluation/README.md) and the
